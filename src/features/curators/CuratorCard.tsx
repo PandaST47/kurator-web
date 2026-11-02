@@ -1,0 +1,126 @@
+import { Star } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import type { CuratorCard as CuratorCardData } from '@/api/types'
+import { HeartIcon } from '@/components/ui/icons'
+import { cn } from '@/lib/cn'
+import { ForecastChip } from './ForecastChip'
+import { useSendApplication, useToggleFavorite } from './queries'
+
+/** Сколько совпавших тегов помещается в одну строку карточки */
+const VISIBLE_TAGS = 3
+
+interface CuratorCardProps {
+  curator: CuratorCardData
+}
+
+/**
+ * Краткая карточка куратора в ленте студента (фрейм 350 × 458 из макета).
+ * Двойной клик открывает полную карточку — так требует ТЗ.
+ */
+export function CuratorCard({ curator }: CuratorCardProps) {
+  const navigate = useNavigate()
+  const sendApplication = useSendApplication()
+  const toggleFavorite = useToggleFavorite()
+  const badge = curator.applicationSent ? 'Заявка отправлена' : curator.isBestMatch ? 'Лучшее совпадение' : null
+  const openProfile = () => navigate(`/curators/${curator.id}`)
+
+  return (
+    <article
+      className="flex h-[458px] flex-col overflow-hidden rounded-card bg-card"
+      aria-label={curator.fullName}
+      onDoubleClick={openProfile}
+    >
+      <div className="relative h-60 shrink-0 bg-tag">
+        {curator.photo ? (
+          <img src={curator.photo} alt="" className="size-full object-cover" width={350} height={240} loading="lazy" />
+        ) : (
+          <Initials name={curator.fullName} />
+        )}
+
+        {badge && (
+          <p className="absolute top-[13px] left-[13px] rounded-full bg-white px-[11px] text-[16px] leading-6 text-ink">
+            {badge}
+          </p>
+        )}
+
+        <button
+          type="button"
+          className={cn(
+            'absolute top-[11px] right-[17px] grid size-7 place-items-center rounded-full transition-transform active:scale-90',
+            curator.favorite ? 'text-like' : 'text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.25)]',
+          )}
+          aria-label={curator.favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+          aria-pressed={curator.favorite}
+          onClick={() => toggleFavorite.mutate({ curatorId: curator.id, favorite: !curator.favorite })}
+        >
+          <HeartIcon filled={curator.favorite} />
+        </button>
+
+        <ForecastChip forecast={curator.forecast} defaultOpen={curator.isBestMatch && !curator.applicationSent} />
+      </div>
+
+      <div className="flex flex-1 flex-col px-5 pt-3.5 pb-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-[20px] leading-[27px] font-bold text-black">{curator.fullName}</h3>
+          <p className="mt-px mr-[5px] flex shrink-0 items-center gap-[7px] text-[14px] leading-5 text-ink">
+            <Star className="size-[13px] fill-gold text-gold" strokeWidth={1.5} aria-hidden="true" />
+            <span className="sr-only">Рейтинг</span>
+            {curator.rating.toFixed(1)}
+          </p>
+        </div>
+
+        <p className="mt-[7px] text-[14px] leading-5">
+          <span className="font-light text-ink-muted">{curator.position}</span>
+          <span className="mx-[7px] text-[#bfb6ad]" aria-hidden="true">
+            •
+          </span>
+          <span className="text-forest">{curator.company}</span>
+        </p>
+
+        <ul className="mt-[21px] flex flex-wrap gap-1" aria-label="Совпадающие теги">
+          {curator.matchedTags.slice(0, VISIBLE_TAGS).map((tag) => (
+            <li key={tag} className="rounded-full bg-tag px-[13px] text-[14px] leading-6 text-ink">
+              {tag}
+            </li>
+          ))}
+        </ul>
+
+        {curator.applicationSent ? (
+          <button type="button" className={actionClass} onClick={openProfile}>
+            Подробнее
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={actionClass}
+            disabled={sendApplication.isPending}
+            aria-busy={sendApplication.isPending}
+            onClick={() => sendApplication.mutate(curator.id)}
+          >
+            {sendApplication.isPending ? 'Отправляем…' : 'Подать заявку'}
+          </button>
+        )}
+      </div>
+    </article>
+  )
+}
+
+const actionClass =
+  'mt-auto -mr-1.5 self-end rounded-full bg-accent px-5 text-[14px] leading-[31px] font-bold text-white transition-colors hover:bg-forest disabled:cursor-progress disabled:opacity-80'
+
+/** Заглушка вместо фото, пока куратор его не загрузил */
+function Initials({ name }: { name: string }) {
+  const initials = name
+    .split(' ')
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+  return (
+    <div
+      className="grid size-full place-items-center bg-linear-to-br from-header to-tag text-[64px] font-extrabold text-accent/25 select-none"
+      aria-hidden="true"
+    >
+      {initials}
+    </div>
+  )
+}

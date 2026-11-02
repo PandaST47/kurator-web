@@ -1,0 +1,117 @@
+@import '@fontsource-variable/nunito';
+@import 'tailwindcss';
+
+/*
+  Токены сняты с макета «Куратор» в Figma (палитра и фрейм «Главная страница для студента», 1920 × 1445).
+  Первые семь цветов — палитра дизайнера, остальные — служебные цвета элементов, измеренные по пикселям макета.
+*/
+@theme {
+  --font-sans: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+
+  /* Палитра дизайнера */
+  --color-header: #f5f1e8; /* «Цвет фона»: шапка, подложка наведения */
+  --color-gold: #d4a574; /* «Акцентный»: звезда рейтинга */
+  --color-accent: #0f5132; /* «Акцентный»: главные кнопки, отмеченные пункты */
+  --color-forest: #1a2e24; /* «Иконки и обводка»: иконки, второстепенный тёмный текст */
+  --color-sage: #6b7d72; /* «Иконки и обводка»: приглушённые иконки */
+  --color-page: #fdfbf7; /* фон страницы */
+  --color-card: #f5f2eb; /* фон карточки куратора */
+
+  /* Текст */
+  --color-ink: #140901; /* подписи фильтров, бейджи */
+  --color-ink-nav: #0b1f16; /* меню шапки, логотип */
+  --color-ink-soft: #5e5e5e; /* «Найдено 24 куратора» */
+  --color-ink-muted: #7e827f; /* должность в карточке */
+  --color-placeholder: #7d7d7d;
+
+  /* Элементы управления */
+  --color-tag: #eee8e2;
+  --color-field: #f0f0f0; /* поле поиска */
+  --color-control: #d9d9d9; /* числовые поля, дорожка слайдера */
+  --color-control-strong: #969696; /* активная часть дорожки, неактивная кнопка */
+  --color-skeleton: #f2f2f2; /* пустые слоты карточек */
+  --color-tooltip: rgb(26 26 26 / 0.8);
+  --color-like: #f42c2c;
+
+  --radius-card: 20px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-width: 320px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Ползунок диапазона: два прозрачных input[type=range] поверх общей дорожки, кликабельны только кружки */
+@layer components {
+  .range-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 11px;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .range-thumb::-webkit-slider-runnable-track {
+    height: 11px;
+    background: transparent;
+  }
+
+  .range-thumb::-webkit-slider-thumb {
+    box-sizing: border-box;
+    appearance: none;
+    width: 11px;
+    height: 11px;
+    border: 2.5px solid var(--color-control-strong);
+    border-radius: 9999px;
+    background: var(--color-control);
+    pointer-events: auto;
+    cursor: grab;
+  }
+
+  .range-thumb::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border: 2.5px solid var(--color-control-strong);
+    border-radius: 9999px;
+    background: var(--color-control);
+    pointer-events: auto;
+    cursor: grab;
+  }
+
+  .range-thumb:focus-visible {
+    outline: none;
+  }
+
+  .range-thumb:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .range-thumb:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
