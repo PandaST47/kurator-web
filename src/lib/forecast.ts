@@ -45,3 +45,16 @@ export function calculateForecast(input: ForecastInput): Forecast {
   )
   return { percent: Math.round(score * 100), parts }
 }
+
+export type ForecastTone = 'high' | 'mid' | 'low'
+
+/**
+ * Цвет чипа прогноза. В компоненте Frame 13 дизайнер показала три варианта: 90 % — шалфейный,
+ * 73 % — песочный, 49 % — терракотовый. Границы 80 и 60 % выбраны между этими примерами;
+ * 60 % — порог «успешного» проекта по БРС, которым ТЗ уже пользуется в формуле.
+ */
+export function forecastTone(percent: number): ForecastTone {
+  if (percent >= 80) return 'high'
+  if (percent >= 60) return 'mid'
+  return 'low'
+}

@@ -1,4 +1,4 @@
-import { markApplicationSent, queryCurators, setFavorite } from './mock/server'
+import { markApplicationSent, queryCurators, setFavorite, withdrawApplication } from './mock/server'
 import { student } from './mock/data'
 import type { CuratorsPage, CuratorsQuery, StudentProfile } from './types'
 
@@ -24,6 +24,11 @@ export function fetchCurators(query: CuratorsQuery, cursor: number): Promise<Cur
 
 export function sendApplication(curatorId: string): Promise<void> {
   return delay(() => markApplicationSent(curatorId))
+}
+
+/** «Отмена» в окне «Заявка отправлена» отзывает заявку, пока куратор её не открыл */
+export function cancelApplication(curatorId: string): Promise<void> {
+  return delay(() => withdrawApplication(curatorId), 300)
 }
 
 export function updateFavorite(curatorId: string, favorite: boolean): Promise<void> {

@@ -14,7 +14,7 @@ export function Checkbox({ label, className, ...props }: CheckboxProps) {
   return (
     <label
       className={cn(
-        'group flex h-[34px] w-fit cursor-pointer items-center gap-[9px] rounded-lg px-2 text-[16px] leading-6 font-bold text-ink transition-colors select-none hover:bg-header has-focus-visible:bg-header',
+        'group flex h-[34px] w-fit cursor-pointer items-center gap-[9px] rounded-lg px-2 text-[16px] leading-6 font-bold text-ink transition-colors select-none hover:bg-card has-focus-visible:bg-card',
         className,
       )}
     >

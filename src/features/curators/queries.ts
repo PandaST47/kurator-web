@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query'
-import { fetchCurators, sendApplication, updateFavorite } from '@/api/client'
+import { cancelApplication, fetchCurators, sendApplication, updateFavorite } from '@/api/client'
 import type { CuratorCard, CuratorsPage, CuratorsQuery } from '@/api/types'
 
 const curatorsKey = ['curators'] as const
@@ -46,6 +46,18 @@ export function useSendApplication() {
     onSuccess: (_, curatorId) => {
       patchCard(curatorId, { applicationSent: true })
       // Фильтр «Показать отправленные заявки» должен увидеть новую заявку
+      void queryClient.invalidateQueries({ queryKey: curatorsKey, refetchType: 'none' })
+    },
+  })
+}
+
+export function useCancelApplication() {
+  const queryClient = useQueryClient()
+  const patchCard = usePatchCard()
+  return useMutation({
+    mutationFn: cancelApplication,
+    onSuccess: (_, curatorId) => {
+      patchCard(curatorId, { applicationSent: false })
       void queryClient.invalidateQueries({ queryKey: curatorsKey, refetchType: 'none' })
     },
   })

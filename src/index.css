@@ -4,18 +4,34 @@
 /*
   Токены сняты с макета «Куратор» в Figma (палитра и фрейм «Главная страница для студента», 1920 × 1445).
   Первые семь цветов — палитра дизайнера, остальные — служебные цвета элементов, измеренные по пикселям макета.
+  9 ноября 2026: шапка стала мятной, поля и слайдер — бежево-зелёными, у кнопок и чипа прогноза появились
+  состояния из страницы компонентов (Кнопка, Кнопки меню фильтров, Поиск, Frame 13, Заявка отправлена).
 */
 @theme {
   --font-sans: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
 
   /* Палитра дизайнера */
-  --color-header: #f5f1e8; /* «Цвет фона»: шапка, подложка наведения */
+  --color-cream: #f5f1e8; /* «Цвет фона»: подложка кнопки фильтров на телефоне, мобильное меню */
   --color-gold: #d4a574; /* «Акцентный»: звезда рейтинга */
   --color-accent: #0f5132; /* «Акцентный»: главные кнопки, отмеченные пункты */
   --color-forest: #1a2e24; /* «Иконки и обводка»: иконки, второстепенный тёмный текст */
   --color-sage: #6b7d72; /* «Иконки и обводка»: приглушённые иконки */
   --color-page: #fdfbf7; /* фон страницы */
-  --color-card: #f5f2eb; /* фон карточки куратора */
+  --color-card: #f5f2eb; /* фон карточки куратора, поля ввода, наведение на пункт фильтра */
+
+  /* Состояния из страницы компонентов */
+  --color-header: #dce5de; /* шапка; нажатая кнопка «Сбросить» */
+  --color-mint: #e6efe8; /* наведение на «Сбросить» */
+  --color-accent-hover: #0d4429;
+  --color-accent-active: #0a3620;
+  --color-accent-disabled: #78a28b; /* «Применить», пока применять нечего */
+  --color-focus: #d4a574; /* обводка поля в фокусе — тот же «Акцентный» песочный */
+  --color-track: #e8e4da; /* дорожка и сердцевина ползунка */
+  --color-forecast-high: #6b7d72; /* прогноз от 80 % */
+  --color-forecast-mid: #d4a574; /* 60–79 % */
+  --color-forecast-low: #c8553d; /* ниже 60 % */
+  --color-dialog: #fffff7;
+  --color-overlay: rgb(0 0 0 / 0.28);
 
   /* Текст */
   --color-ink: #140901; /* подписи фильтров, бейджи */
@@ -26,10 +42,7 @@
 
   /* Элементы управления */
   --color-tag: #eee8e2;
-  --color-field: #f0f0f0; /* поле поиска */
-  --color-control: #d9d9d9; /* числовые поля, дорожка слайдера */
-  --color-control-strong: #969696; /* активная часть дорожки, неактивная кнопка */
-  --color-skeleton: #f2f2f2; /* пустые слоты карточек */
+  --color-skeleton: #f5f2eb; /* пустые слоты карточек — в новом макете того же цвета, что карточка */
   --color-tooltip: rgb(26 26 26 / 0.8);
   --color-like: #f42c2c;
 
@@ -66,7 +79,7 @@
     position: absolute;
     inset: 0;
     width: 100%;
-    height: 11px;
+    height: 12px;
     margin: 0;
     appearance: none;
     background: transparent;
@@ -74,29 +87,29 @@
   }
 
   .range-thumb::-webkit-slider-runnable-track {
-    height: 11px;
+    height: 12px;
     background: transparent;
   }
 
   .range-thumb::-webkit-slider-thumb {
     box-sizing: border-box;
     appearance: none;
-    width: 11px;
-    height: 11px;
-    border: 2.5px solid var(--color-control-strong);
+    width: 12px;
+    height: 12px;
+    border: 2.5px solid var(--color-accent);
     border-radius: 9999px;
-    background: var(--color-control);
+    background: var(--color-track);
     pointer-events: auto;
     cursor: grab;
   }
 
   .range-thumb::-moz-range-thumb {
     box-sizing: border-box;
-    width: 11px;
-    height: 11px;
-    border: 2.5px solid var(--color-control-strong);
+    width: 12px;
+    height: 12px;
+    border: 2.5px solid var(--color-accent);
     border-radius: 9999px;
-    background: var(--color-control);
+    background: var(--color-track);
     pointer-events: auto;
     cursor: grab;
   }
@@ -113,5 +126,36 @@
   .range-thumb:focus-visible::-moz-range-thumb {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+}
+
+/* Окно «Заявка отправлена»: мягкое появление, без движения для тех, кто его отключил */
+@layer components {
+  .dialog-pop[open] {
+    animation: dialog-pop 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .dialog-pop[open]::backdrop {
+    animation: dialog-fade 180ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dialog-pop[open],
+    .dialog-pop[open]::backdrop {
+      animation: none;
+    }
+  }
+}
+
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
   }
 }

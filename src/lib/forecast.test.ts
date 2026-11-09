@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateForecast, FORECAST_WEIGHTS } from './forecast'
+import { calculateForecast, FORECAST_WEIGHTS, forecastTone } from './forecast'
 import { formatShare, plural } from './format'
 
 describe('calculateForecast', () => {
@@ -64,5 +64,20 @@ describe('format', () => {
     expect(plural(24, ['куратор', 'куратора', 'кураторов'])).toBe('куратора')
     expect(plural(11, ['куратор', 'куратора', 'кураторов'])).toBe('кураторов')
     expect(plural(25, ['куратор', 'куратора', 'кураторов'])).toBe('кураторов')
+  })
+})
+
+describe('forecastTone', () => {
+  it('красит чип как в компоненте Frame 13: 90 %, 73 % и 49 %', () => {
+    expect(forecastTone(90)).toBe('high')
+    expect(forecastTone(73)).toBe('mid')
+    expect(forecastTone(49)).toBe('low')
+  })
+
+  it('относит границы к верхнему цвету', () => {
+    expect(forecastTone(80)).toBe('high')
+    expect(forecastTone(79)).toBe('mid')
+    expect(forecastTone(60)).toBe('mid')
+    expect(forecastTone(59)).toBe('low')
   })
 })

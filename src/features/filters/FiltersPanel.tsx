@@ -24,7 +24,8 @@ interface FiltersPanelProps {
 
 /**
  * Боковое меню фильтров. Изменения копятся в форме и уходят в ленту по кнопке «Применить»,
- * поэтому лента не перестраивается на каждый щелчок. Пока применять нечего, кнопка серая, как на макете.
+ * поэтому лента не перестраивается на каждый щелчок. Пока применять нечего, кнопка бледно-зелёная —
+ * это четвёртое состояние компонента «Кнопки меню фильтров»; наведение и нажатие затемняют зелёный.
  */
 export function FiltersPanel({ applied, onApply }: FiltersPanelProps) {
   const { control, handleSubmit, reset, formState } = useForm<CuratorFilters>({ defaultValues: applied })
@@ -138,8 +139,10 @@ export function FiltersPanel({ applied, onApply }: FiltersPanelProps) {
           type="submit"
           disabled={!formState.isDirty}
           className={cn(
-            'h-[38px] w-[140px] rounded-full text-[16px] font-bold text-white transition-colors',
-            formState.isDirty ? 'bg-accent hover:bg-forest' : 'cursor-default bg-control-strong',
+            'h-[38px] w-[140px] rounded-full text-[16px] font-bold transition-colors',
+            formState.isDirty
+              ? 'bg-accent text-white hover:bg-accent-hover active:bg-accent-active'
+              : 'cursor-default bg-accent-disabled text-card',
           )}
         >
           Применить
@@ -147,7 +150,7 @@ export function FiltersPanel({ applied, onApply }: FiltersPanelProps) {
         <button
           type="button"
           onClick={resetAll}
-          className="h-[38px] w-[140px] rounded-full border border-control-strong bg-[#f8f8f8] text-[16px] font-bold text-[#3a3a3a] transition-colors hover:bg-header"
+          className="h-[38px] w-[140px] rounded-full border border-accent bg-page text-[16px] font-bold text-accent transition-colors hover:bg-mint active:bg-header"
         >
           Сбросить
         </button>

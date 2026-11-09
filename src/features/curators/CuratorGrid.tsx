@@ -11,7 +11,7 @@ interface CuratorGridProps {
 }
 
 /**
- * Сетка 3 × 350 px с зазором 30 px. Серые прямоугольники из макета — это слоты, ещё не заполненные данными:
+ * Сетка 3 × 350 px с зазором 30 px. Пустые бежевые прямоугольники из макета — это слоты, ещё не заполненные данными:
  * в коде они стали скелетонами загрузки первой и следующих страниц.
  */
 export function CuratorGrid({ curators, isLoading, isFetchingNextPage, hasNextPage, onLoadMore }: CuratorGridProps) {

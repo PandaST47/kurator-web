@@ -14,10 +14,11 @@ interface RangeFieldProps {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Диаметр ползунка, px — тот же, что в .range-thumb в index.css */
-const THUMB = 11
+const THUMB = 12
 
 /**
- * «Слайдер» из макета: дорожка с двумя ползунками и поля «от — до» под ней.
+ * «Слайдер» из макета: дорожка с двумя ползунками и поля «от — до» под ней. Выбранный отрезок — акцентный зелёный,
+ * ползунки 12 px с зелёным кольцом, поле в фокусе обводится песочным — по компонентам «Слайдер» и «Прогноз совместимости».
  * Ползунки — два нативных input[type=range] друг на друге: клавиатура, скринридер и касание работают из коробки.
  */
 export function RangeField({ label, min, max, step = 1, value, onChange }: RangeFieldProps) {
@@ -30,10 +31,10 @@ export function RangeField({ label, min, max, step = 1, value, onChange }: Range
 
   return (
     <div>
-      <div className="relative h-[11px]">
-        <div className="absolute inset-x-0 top-[2.5px] h-1.5 rounded-full bg-control" />
+      <div className="relative h-3">
+        <div className="absolute inset-x-0 top-[3px] h-1.5 rounded-full bg-track" />
         <div
-          className="absolute top-[2.5px] h-1.5 bg-control-strong"
+          className="absolute top-[3px] h-1.5 bg-accent"
           style={{ left: thumbOffset(from), right: thumbOffset(max + min - to) }}
         />
         <input
@@ -110,7 +111,8 @@ function NumberInput({ value, onCommit, className, ...props }: NumberInputProps)
       {...props}
       inputMode="numeric"
       className={cn(
-        'h-8 w-[100px] rounded-lg bg-control text-center text-[16px] font-semibold text-ink caret-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+        // Фокус в макете — песочная рамка 1 px вместо обводки; рамка есть всегда, чтобы текст не прыгал
+        'h-8 w-[100px] rounded-lg border border-transparent bg-card text-center text-[16px] font-semibold text-ink caret-ink transition-colors outline-none hover:border-focus/50 focus:border-focus',
         className,
       )}
       value={draft ?? String(value)}

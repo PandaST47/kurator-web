@@ -1,5 +1,5 @@
-import { ArrowDownUp, Search, SlidersHorizontal } from 'lucide-react'
-import { useCallback, useDeferredValue, useMemo, useState } from 'react'
+import { ArrowDownUp, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react'
 import type { CuratorFilters, SortOrder } from '@/api/types'
 import { CuratorGrid } from '@/features/curators/CuratorGrid'
 import { useCuratorsFeed } from '@/features/curators/queries'
@@ -14,6 +14,7 @@ export function StudentHomePage() {
   const { data: student } = useStudentProfile()
   const [filters, setFilters] = useState<CuratorFilters>(DEFAULT_FILTERS)
   const [search, setSearch] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const [sort, setSort] = useState<SortOrder>('desc')
   // На телефоне и узком планшете фильтры свёрнуты, чтобы первыми были кураторы, а не 1000 px настроек
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -35,7 +36,7 @@ export function StudentHomePage() {
       <aside className="lg:w-[292px] lg:shrink-0">
         <button
           type="button"
-          className="flex h-11 w-full items-center justify-between rounded-full bg-header px-5 text-[16px] font-bold text-ink lg:hidden"
+          className="flex h-11 w-full items-center justify-between rounded-full bg-card px-5 text-[16px] font-bold text-ink lg:hidden"
           aria-expanded={filtersOpen}
           aria-controls="filters-panel"
           onClick={() => setFiltersOpen((open) => !open)}
@@ -62,31 +63,48 @@ export function StudentHomePage() {
           Заполнено {student ? formatShare(student.profileCompleteness) : '…'} — добавь цели, чтобы прогноз стал точнее
         </p>
 
-        <label className="mt-8 flex h-12 items-center gap-5 rounded-full bg-field pr-6 pl-[26px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+        {/* Три состояния компонента «Поиск»: пустое, в фокусе — песочная рамка, с текстом — крестик очистки */}
+        <div className="mt-8 flex h-12 items-center gap-5 rounded-full border border-transparent bg-card pr-4 pl-[25px] transition-colors focus-within:border-focus">
           <Search className="size-[18px] shrink-0 text-ink" strokeWidth={1.75} aria-hidden="true" />
-          <span className="sr-only">Поиск куратора</span>
           <input
+            ref={searchRef}
             type="search"
-            className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-light text-ink outline-none placeholder:text-placeholder"
+            aria-label="Поиск куратора"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-light text-ink caret-ink outline-none placeholder:text-placeholder [&::-webkit-search-cancel-button]:appearance-none"
             placeholder="Поиск по имени или навыку"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => event.key === 'Escape' && setSearch('')}
           />
-        </label>
+          {search && (
+            <button
+              type="button"
+              className="-my-2 grid size-8 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-tag"
+              aria-label="Очистить поиск"
+              onClick={() => {
+                setSearch('')
+                searchRef.current?.focus()
+              }}
+            >
+              <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
-        <div className="mt-[45px] flex h-6 items-center justify-between gap-4 pr-5 pl-6 text-[16px] leading-6 font-light">
+        <div className="mt-[45px] flex h-6 items-center justify-between gap-4 pr-5 pl-5 text-[16px] leading-6 font-light">
+          {/* В ноябрьском макете иконка сортировки стоит перед словом */}
           <button
             type="button"
-            className="flex items-center gap-[19px] rounded text-black"
+            className="flex items-center gap-2.5 rounded text-black"
             onClick={() => setSort((order) => (order === 'desc' ? 'asc' : 'desc'))}
             aria-label={`Сортировка по прогнозу: ${sort === 'desc' ? 'сначала подходящие' : 'сначала менее подходящие'}`}
           >
-            Сортировка
             <ArrowDownUp
               className={sort === 'asc' ? 'size-5 -scale-y-100 text-ink' : 'size-5 text-ink'}
               strokeWidth={1.5}
               aria-hidden="true"
             />
+            Сортировка
           </button>
           <p className="text-ink-soft" aria-live="polite">
             {total !== undefined && `Найдено ${total} ${plural(total, ['куратор', 'куратора', 'кураторов'])}`}

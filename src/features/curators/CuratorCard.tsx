@@ -1,10 +1,12 @@
 import { Star } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { CuratorCard as CuratorCardData } from '@/api/types'
 import { HeartIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
+import { ApplicationSentDialog } from './ApplicationSentDialog'
 import { ForecastChip } from './ForecastChip'
-import { useSendApplication, useToggleFavorite } from './queries'
+import { useCancelApplication, useSendApplication, useToggleFavorite } from './queries'
 
 /** Сколько совпавших тегов помещается в одну строку карточки */
 const VISIBLE_TAGS = 3
@@ -20,6 +22,8 @@ interface CuratorCardProps {
 export function CuratorCard({ curator }: CuratorCardProps) {
   const navigate = useNavigate()
   const sendApplication = useSendApplication()
+  const cancelApplication = useCancelApplication()
+  const [dialogOpen, setDialogOpen] = useState(false)
   const toggleFavorite = useToggleFavorite()
   const badge = curator.applicationSent ? 'Заявка отправлена' : curator.isBestMatch ? 'Лучшее совпадение' : null
   const openProfile = () => navigate(`/curators/${curator.id}`)
@@ -28,7 +32,7 @@ export function CuratorCard({ curator }: CuratorCardProps) {
     <article
       className="flex h-[458px] flex-col overflow-hidden rounded-card bg-card"
       aria-label={curator.fullName}
-      onDoubleClick={openProfile}
+      onDoubleClick={() => !dialogOpen && openProfile()}
     >
       <div className="relative h-60 shrink-0 bg-tag">
         {curator.photo ? (
@@ -95,18 +99,26 @@ export function CuratorCard({ curator }: CuratorCardProps) {
             className={actionClass}
             disabled={sendApplication.isPending}
             aria-busy={sendApplication.isPending}
-            onClick={() => sendApplication.mutate(curator.id)}
+            onClick={() => sendApplication.mutate(curator.id, { onSuccess: () => setDialogOpen(true) })}
           >
             {sendApplication.isPending ? 'Отправляем…' : 'Подать заявку'}
           </button>
         )}
       </div>
+
+      <ApplicationSentDialog
+        open={dialogOpen}
+        curatorName={curator.fullName}
+        onClose={() => setDialogOpen(false)}
+        onCancelApplication={() => cancelApplication.mutate(curator.id, { onSuccess: () => setDialogOpen(false) })}
+        isCancelling={cancelApplication.isPending}
+      />
     </article>
   )
 }
 
 const actionClass =
-  'mt-auto -mr-1.5 self-end rounded-full bg-accent px-5 text-[14px] leading-[31px] font-bold text-white transition-colors hover:bg-forest disabled:cursor-progress disabled:opacity-80'
+  'mt-auto -mr-1.5 self-end rounded-full bg-accent px-5 text-[14px] leading-[31px] font-bold text-white transition-colors hover:bg-accent-hover active:bg-accent-active disabled:cursor-progress disabled:opacity-80'
 
 /** Заглушка вместо фото, пока куратор его не загрузил */
 function Initials({ name }: { name: string }) {
@@ -117,7 +129,7 @@ function Initials({ name }: { name: string }) {
     .join('')
   return (
     <div
-      className="grid size-full place-items-center bg-linear-to-br from-header to-tag text-[64px] font-extrabold text-accent/25 select-none"
+      className="grid size-full place-items-center bg-linear-to-br from-cream to-tag text-[64px] font-extrabold text-accent/25 select-none"
       aria-hidden="true"
     >
       {initials}

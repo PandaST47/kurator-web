@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { Forecast } from '@/api/types'
-import { FORECAST_LABELS } from '@/lib/forecast'
+import { cn } from '@/lib/cn'
+import { FORECAST_LABELS, forecastTone, type ForecastTone } from '@/lib/forecast'
 import { formatShare } from '@/lib/format'
 
 interface ForecastChipProps {
@@ -10,7 +11,13 @@ interface ForecastChipProps {
   defaultOpen?: boolean
 }
 
-/** Процент прогноза на фото и разбор его слагаемых по нажатию */
+const TONE_CLASS: Record<ForecastTone, string> = {
+  high: 'bg-forecast-high',
+  mid: 'bg-forecast-mid',
+  low: 'bg-forecast-low',
+}
+
+/** Процент прогноза на фото и разбор его слагаемых по нажатию. Цвет чипа говорит, насколько прогноз хорош */
 export function ForecastChip({ forecast, defaultOpen = false }: ForecastChipProps) {
   const [open, setOpen] = useState(defaultOpen)
   const detailsId = useId()
@@ -34,14 +41,17 @@ export function ForecastChip({ forecast, defaultOpen = false }: ForecastChipProp
 
       <button
         type="button"
-        className="absolute right-5 bottom-3.5 flex h-6 items-center gap-1.5 rounded-full bg-white px-[9px] text-[17px] leading-6 font-light text-ink"
+        className={cn(
+          'absolute right-5 bottom-3.5 flex h-6 items-center gap-1.5 rounded-full px-[9px] text-[17px] leading-6 font-light text-white',
+          TONE_CLASS[forecastTone(forecast.percent)],
+        )}
         aria-expanded={open}
         aria-controls={detailsId}
         aria-label={`Прогноз совместимости ${forecast.percent}%. ${open ? 'Скрыть' : 'Показать'} расчёт`}
         onClick={() => setOpen((value) => !value)}
       >
         {forecast.percent}%
-        <ChevronDown className="-mx-1 size-[22px] text-ink/50" strokeWidth={1.25} aria-hidden="true" />
+        <ChevronDown className="-mx-1 size-[22px] text-white/80" strokeWidth={1.25} aria-hidden="true" />
       </button>
     </>
   )

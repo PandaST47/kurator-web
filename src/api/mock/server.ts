@@ -112,6 +112,10 @@ export function markApplicationSent(curatorId: string) {
   applications.add(curatorId)
 }
 
+export function withdrawApplication(curatorId: string) {
+  applications.delete(curatorId)
+}
+
 export function setFavorite(curatorId: string, favorite: boolean) {
   if (favorite) favorites.add(curatorId)
   else favorites.delete(curatorId)
