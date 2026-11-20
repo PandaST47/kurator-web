@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calculateForecast, FORECAST_WEIGHTS, forecastTone } from './forecast'
-import { formatShare, plural } from './format'
+import { formatAgo, formatShare, plural } from './format'
 
 describe('calculateForecast', () => {
   it('сходится с примером из ТЗ: 69 %', () => {
@@ -79,5 +79,20 @@ describe('forecastTone', () => {
     expect(forecastTone(79)).toBe('mid')
     expect(forecastTone(60)).toBe('mid')
     expect(forecastTone(59)).toBe('low')
+  })
+})
+
+describe('formatAgo', () => {
+  const now = new Date('2026-11-20T12:00:00Z').getTime()
+  const at = (ms: number) => new Date(now - ms).toISOString()
+  const hour = 3_600_000
+  const day = 24 * hour
+
+  it('подписывает время как в макете', () => {
+    expect(formatAgo(at(2 * hour), now)).toBe('2 часа назад')
+    expect(formatAgo(at(2 * day), now)).toBe('2 дня назад')
+    expect(formatAgo(at(62 * day), now)).toBe('2 месяца назад')
+    expect(formatAgo(at(183 * day), now)).toBe('6 месяцев назад')
+    expect(formatAgo(at(5 * 60_000), now)).toBe('только что')
   })
 })

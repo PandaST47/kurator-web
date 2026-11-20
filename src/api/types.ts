@@ -44,8 +44,13 @@ export interface CuratorCard {
   forecast: Forecast
   isBestMatch: boolean
   applicationSent: boolean
+  /** Где заявка сейчас; null — студент ещё не подавал */
+  applicationStatus: ApplicationStatus | null
   favorite: boolean
 }
+
+/** Статусы заявки из компонента «Теги» ноябрьского макета */
+export type ApplicationStatus = 'sent' | 'review' | 'accepted' | 'rejected'
 
 export interface CuratorFilters {
   onlySent: boolean
@@ -71,9 +76,100 @@ export interface CuratorsPage {
 }
 
 export interface StudentProfile {
+  id: string
+  fullName: string
+  group: string
   firstName: string
   photo: string
   coins: number
   /** Заполненность анкеты, от 0 до 1 */
   profileCompleteness: number
+}
+
+/* ——— Полная карточка куратора (фреймы «Полная карточка куратора», три вкладки) ——— */
+
+export interface ProfileTag {
+  name: string
+  /** Совпадает с анкетой студента — в макете такие теги залиты */
+  matched: boolean
+}
+
+export interface CuratorProject {
+  title: string
+  /** Итоговый балл БРС, 0–100 */
+  score: number
+  url: string
+}
+
+export interface CuratorReview {
+  id: string
+  author: string
+  rating: number
+  /** ISO-дата, «2 месяца назад» считает клиент */
+  createdAt: string
+  text: string
+}
+
+export interface CuratorProfile extends CuratorCard {
+  /** Вертикальное фото 3 : 4 для полной карточки; в ленте — горизонтальная обрезка */
+  portrait: string | null
+  about: string
+  reviewsCount: number
+  sections: {
+    skills: ProfileTag[]
+    goals: ProfileTag[]
+    interests: ProfileTag[]
+  }
+  hoursPerWeek: number
+  durations: MentorshipDuration[]
+  projects: CuratorProject[]
+  reviews: CuratorReview[]
+}
+
+/* ——— Избранное ——— */
+
+export type FavoritesSort = 'forecast' | 'rating' | 'added'
+
+export interface FavoritesQuery {
+  sort: FavoritesSort
+  status: ApplicationStatus | null
+  search: string
+}
+
+/* ——— Моя команда ——— */
+
+export interface StudentShort {
+  id: string
+  fullName: string
+  group: string
+}
+
+export interface TeamInvitation {
+  id: string
+  from: string
+  teamName: string
+  project: string
+  createdAt: string
+}
+
+export interface Team {
+  id: string
+  name: string
+  project: string
+  teamprojectUrl: string
+  members: StudentShort[]
+  /** Команду одобряет админ, только потом можно подавать заявку куратору */
+  status: 'pending' | 'approved'
+}
+
+export interface NewTeam {
+  name: string
+  project: string
+  teamprojectUrl: string
+  memberIds: string[]
+}
+
+export interface TeamState {
+  team: Team | null
+  invitations: TeamInvitation[]
 }

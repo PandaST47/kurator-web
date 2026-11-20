@@ -1,7 +1,19 @@
+import ivanovPortrait from '@/assets/photos/ivanov-full.webp'
 import ivanovPhoto from '@/assets/photos/ivanov.webp'
 import studentPhoto from '@/assets/photos/student.webp'
+import volkovaPortrait from '@/assets/photos/volkova-full.webp'
 import volkovaPhoto from '@/assets/photos/volkova.webp'
-import type { MatchSection, MentorshipDuration, StudentProfile } from '@/api/types'
+import type {
+  ApplicationStatus,
+  CuratorProject,
+  CuratorReview,
+  MatchSection,
+  MentorshipDuration,
+  ProfileTag,
+  StudentProfile,
+  StudentShort,
+  TeamInvitation,
+} from '@/api/types'
 
 /*
   Тестовые анкеты для макетного сервера. Первые две карточки и студент взяты из макета Figma,
@@ -32,6 +44,9 @@ export interface StudentRecord extends StudentProfile {
 }
 
 export const student: StudentRecord = {
+  id: 's-0',
+  fullName: 'Белова Анна Сергеевна',
+  group: 'РИ-430900',
   firstName: 'Анна',
   photo: studentPhoto,
   coins: 245,
@@ -102,6 +117,12 @@ const photos: Record<string, string> = {
   'Волкова Наталья Сергеевна': volkovaPhoto,
 }
 
+/** Те же фото из макета, обрезанные по вертикали 3 : 4 для полной карточки */
+export const portraits: Record<string, string> = {
+  '1': ivanovPortrait,
+  '2': volkovaPortrait,
+}
+
 export const curators: CuratorRecord[] = rows.map(
   (
     [fullName, position, company, rating, [successful, total], tags, hoursPerWeek, durations, experienceYears, age],
@@ -122,6 +143,155 @@ export const curators: CuratorRecord[] = rows.map(
   }),
 )
 
-/** Состояние, которое в настоящем API живёт в базе: заявки и избранное студента */
-export const initialApplications = new Set(['2'])
-export const initialFavorites = new Set(['2'])
+/** Отсчёт «сколько времени назад» для тестовых дат — от момента запуска клиента */
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+
+/**
+ * Состояние, которое в настоящем API живёт в базе: заявки студента со статусами и избранное с датой добавления.
+ * Волкова — как на главной из макета (заявка отправлена, в избранном), остальные заполняют экран «Избранное».
+ */
+export const initialApplications = new Map<string, ApplicationStatus>([
+  ['2', 'sent'],
+  ['9', 'review'],
+  ['14', 'accepted'],
+  ['18', 'rejected'],
+])
+export const initialFavorites = new Map<string, string>([
+  ['2', ago(3 * DAY)],
+  ['9', ago(6 * DAY)],
+  ['14', ago(12 * DAY)],
+  ['18', ago(1 * DAY)],
+  ['3', ago(2 * HOUR)],
+])
+
+/* ——— Полная карточка ——— */
+
+export interface ProfileExtras {
+  about: string
+  reviewsCount: number
+  sections: { skills: ProfileTag[]; goals: ProfileTag[]; interests: ProfileTag[] }
+  projects: CuratorProject[]
+  reviews: CuratorReview[]
+}
+
+const tags = (matched: string[], rest: string[]): ProfileTag[] => [
+  ...matched.map((name) => ({ name, matched: true })),
+  ...rest.map((name) => ({ name, matched: false })),
+]
+
+const TEAMPROJECT = 'https://teamproject.urfu.ru/'
+
+// prettier-ignore
+const ivanovProjects: [string, number][] = [
+  ['Система распознавания эмоций', 98], ['Чат-бот для деканата', 92], ['NLP-анализ отзывов', 85],
+  ['Рекомендательная система для библиотеки', 88], ['Классификатор медицинских изображений', 78],
+  ['Оптимизация нейросетей', 95], ['Прогнозирование успеваемости студентов', 67], ['Генеративная модель для арта', 89],
+  ['Анализ социальных сетей', 74], ['ML-пайплайн для e-commerce', 82],
+]
+
+/** Карточка Иванова — слово в слово из трёх фреймов «Полная карточка куратора» */
+export const profileExtras: Record<string, ProfileExtras> = {
+  '1': {
+    about:
+      'Senior Data Scientist в Яндексе, 7 лет в области машинного обучения. Специализируюсь на компьютерном зрении и NLP. Помогаю студентам создавать сильные проекты для портфолио, которые не стыдно показать на собеседовании. Разбираем теорию, пишем код, доводим идеи до рабочих прототипов. Знаю, как набрать максимум баллов БРС, правильно оформить и защитить проект.',
+    reviewsCount: 47,
+    sections: {
+      skills: tags(
+        ['Python', 'Machine Learning', 'Neural Networks'],
+        ['Computer Vision', 'NLP', 'SQL', 'Docker', 'PyTorch', 'TensorFlow'],
+      ),
+      goals: tags(
+        ['ML-стажировка', 'Развитие soft skills'],
+        ['Карьера в Data Science', 'Помощь с резюме', 'Подготовка к собеседованию'],
+      ),
+      interests: tags(['Data Science', 'AI', 'Стартапы', 'Книги'], ['Горные лыжи', 'Путешествия']),
+    },
+    projects: ivanovProjects.map(([title, score]) => ({ title, score, url: TEAMPROJECT })),
+    reviews: [
+      {
+        id: 'r1',
+        author: 'Мария К.',
+        rating: 5,
+        createdAt: ago(62 * DAY),
+        text: 'Алексей помог мне с проектом! Мы довели модель до 95% точности, и комиссия поставила 95 баллов БРС. Отдельное спасибо за помощь с оформлением в Тимпроджекте и подготовку к защите. Очень структурированный подход!',
+      },
+      {
+        id: 'r2',
+        author: 'Дмитрий П.',
+        rating: 4.5,
+        createdAt: ago(122 * DAY),
+        text: 'Готовились к хакатону всей командой. Алексей подсказал, как правильно разбить задачи и какую архитектуру выбрать, чтобы успеть за 48 часов. Взяли призовое место! Единственное — иногда сложно было поймать его между парами.',
+      },
+      {
+        id: 'r3',
+        author: 'Анна С.',
+        rating: 5,
+        createdAt: ago(183 * DAY),
+        text: 'Сначала боялась идти к нему на проект, думала, будет слишком сложно. Но он всё объяснил на пальцах, помог разобраться с PyTorch. Сдала проект на 90 баллов, теперь хочу к нему на следующий.',
+      },
+      {
+        id: 'r4',
+        author: 'Егор Л.',
+        rating: 4.5,
+        createdAt: ago(240 * DAY),
+        text: 'Четыре созвона за семестр, на каждом — разбор кода и план до следующей встречи. Без него бы не уложились в сроки.',
+      },
+      {
+        id: 'r5',
+        author: 'Ксения В.',
+        rating: 5,
+        createdAt: ago(300 * DAY),
+        text: 'Объясняет спокойно и по делу. Помог выбрать тему и собрать датасет, а не просто проверил готовое.',
+      },
+    ],
+  },
+}
+
+/** Темы проектов и отзывы для остальных анкет — чтобы любая карточка открывалась не пустой */
+// prettier-ignore
+export const PROJECT_POOL = [
+  'Дашборд продаж для малого бизнеса', 'Прогноз оттока клиентов', 'Анализ отзывов маркетплейса', 'Скоринг заявок на кредит',
+  'Чат-бот для приёмной комиссии', 'Учёт оборудования лаборатории', 'Классификатор обращений в поддержку',
+  'BI-отчётность для деканата', 'Модель спроса для кофейни', 'Оптимизация маршрутов доставки', 'Парсер вакансий',
+  'Рекомендации курсов для студентов',
+]
+
+// prettier-ignore
+export const REVIEW_POOL: Omit<CuratorReview, 'id' | 'createdAt'>[] = [
+  { author: 'Полина Р.', rating: 5, text: 'Чёткий план на семестр и быстрые ответы в чате. Защитились на 91 балл.' },
+  { author: 'Артём Г.', rating: 4.5, text: 'Помог разобраться с данными и не дал утонуть в лишних фичах. Иногда переносил встречи, но всегда предупреждал.' },
+  { author: 'Вера Н.', rating: 5, text: 'Лучший куратор за три года: объясняет, а не делает за тебя. Проект взяли в портфолио.' },
+  { author: 'Илья Ш.', rating: 4, text: 'Хорошо подсказал по архитектуре, с презентацией к защите разбирались сами.' },
+]
+
+/* ——— Моя команда ——— */
+
+/** Однокурсники, которых можно позвать в команду, — как в выпадающем списке «Добавить участника» */
+// prettier-ignore
+export const students: StudentShort[] = [
+  { id: 's-1', fullName: 'Константинопольский Константин Александрович', group: 'РИ-430940' },
+  { id: 's-2', fullName: 'Сидоров Иван Петрович', group: 'РИ-341103' },
+  { id: 's-3', fullName: 'Сидоренко Анна Владимировна', group: 'РИ-341103' },
+  { id: 's-4', fullName: 'Сидельников Константин Андреевич', group: 'РИ-341103' },
+  { id: 's-5', fullName: 'Сидорчук Елена Игоревна', group: 'РИ-341103' },
+  { id: 's-6', fullName: 'Петров Иван Алексеевич', group: 'РИ-430900' },
+  { id: 's-7', fullName: 'Морозова Дарья Олеговна', group: 'РИ-430941' },
+  { id: 's-8', fullName: 'Ахметов Тимур Ринатович', group: 'РИ-430942' },
+]
+
+export const initialInvitations: TeamInvitation[] = [
+  {
+    id: 'inv-1',
+    from: 'Петров Иван',
+    teamName: 'ML-старт',
+    project: 'Система распознавания эмоций',
+    createdAt: ago(2 * HOUR),
+  },
+]
+
+/** Состав команды «ML-старт» на случай, если студент примет приглашение */
+export const invitationTeams: Record<string, { memberIds: string[]; teamprojectUrl: string }> = {
+  'inv-1': { memberIds: ['s-6', 's-7', 's-8'], teamprojectUrl: TEAMPROJECT },
+}

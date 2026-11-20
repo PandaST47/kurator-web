@@ -31,6 +31,12 @@
   --color-forecast-mid: #d4a574; /* 60–79 % */
   --color-forecast-low: #c8553d; /* ниже 60 % */
   --color-dialog: #fffff7;
+  --color-status-review: #d4a574; /* «На рассмотрении» — компонент «Теги», 20 ноября 2026 */
+  --color-status-accepted: #6b7d72; /* «Принята» */
+  --color-status-rejected: #c8553d; /* «Отклонена» */
+  --color-invite-dot: #e53935; /* точка непрочитанного приглашения на кнопке «Приглашения» */
+  --color-table-head: #eee8e2; /* шапка таблицы «История проектов» */
+  --color-line: #d9d4cc; /* линии таблицы и обводка невыбранного тега */
   --color-overlay: rgb(0 0 0 / 0.28);
 
   /* Текст */

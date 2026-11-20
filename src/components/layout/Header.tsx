@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router'
-import { NAV_ITEMS } from '@/app/navigation'
+import { MENU_ITEMS, NAV_ITEMS } from '@/app/navigation'
 import { BurgerIcon, CoinIcon } from '@/components/ui/icons'
 import { useStudentProfile } from '@/features/student/queries'
 import { cn } from '@/lib/cn'
@@ -79,7 +79,7 @@ export function Header() {
               Подбор куратора
             </NavLink>
           </li>
-          {NAV_ITEMS.map((item) => (
+          {[...NAV_ITEMS, ...MENU_ITEMS].map((item) => (
             <li key={item.to}>
               <NavLink to={item.to} onClick={() => setMenuOpen(false)} className={menuLinkClass}>
                 {item.label}

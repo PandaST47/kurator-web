@@ -1,12 +1,13 @@
 import { Star } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import type { CuratorCard as CuratorCardData } from '@/api/types'
 import { HeartIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
 import { ApplicationSentDialog } from './ApplicationSentDialog'
 import { ForecastChip } from './ForecastChip'
 import { useCancelApplication, useSendApplication, useToggleFavorite } from './queries'
+import { StatusTag } from './StatusTag'
 
 /** Сколько совпавших тегов помещается в одну строку карточки */
 const VISIBLE_TAGS = 3
@@ -17,7 +18,8 @@ interface CuratorCardProps {
 
 /**
  * Краткая карточка куратора в ленте студента (фрейм 350 × 458 из макета).
- * Двойной клик открывает полную карточку — так требует ТЗ.
+ * Двойной клик открывает полную карточку — так требует ТЗ; имя куратора ведёт туда же.
+ * Плашка на фото показывает статус заявки (компонент «Теги») или «Лучшее совпадение».
  */
 export function CuratorCard({ curator }: CuratorCardProps) {
   const navigate = useNavigate()
@@ -25,7 +27,7 @@ export function CuratorCard({ curator }: CuratorCardProps) {
   const cancelApplication = useCancelApplication()
   const [dialogOpen, setDialogOpen] = useState(false)
   const toggleFavorite = useToggleFavorite()
-  const badge = curator.applicationSent ? 'Заявка отправлена' : curator.isBestMatch ? 'Лучшее совпадение' : null
+  const badge = curator.applicationStatus ?? (curator.isBestMatch ? 'best' : null)
   const openProfile = () => navigate(`/curators/${curator.id}`)
 
   return (
@@ -41,11 +43,7 @@ export function CuratorCard({ curator }: CuratorCardProps) {
           <Initials name={curator.fullName} />
         )}
 
-        {badge && (
-          <p className="absolute top-[13px] left-[13px] rounded-full bg-white px-[11px] text-[16px] leading-6 text-ink">
-            {badge}
-          </p>
-        )}
+        {badge && <StatusTag status={badge} className="absolute top-[13px] left-[13px]" />}
 
         <button
           type="button"
@@ -65,7 +63,12 @@ export function CuratorCard({ curator }: CuratorCardProps) {
 
       <div className="flex flex-1 flex-col px-5 pt-3.5 pb-3.5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-[20px] leading-[27px] font-bold text-black">{curator.fullName}</h3>
+          <h3 className="text-[20px] leading-[27px] font-bold text-black">
+            {/* Имя — ссылка на полную карточку: двойной клик из ТЗ не найти без подсказки, а ссылку видно сразу */}
+            <Link to={`/curators/${curator.id}`} className="rounded hover:text-accent">
+              {curator.fullName}
+            </Link>
+          </h3>
           <p className="mt-px mr-[5px] flex shrink-0 items-center gap-[7px] text-[14px] leading-5 text-ink">
             <Star className="size-[13px] fill-gold text-gold" strokeWidth={1.5} aria-hidden="true" />
             <span className="sr-only">Рейтинг</span>
