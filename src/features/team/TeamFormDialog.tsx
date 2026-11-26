@@ -87,13 +87,13 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
       }}
       onClick={(event) => event.target === event.currentTarget && close()}
     >
-      <form onSubmit={submit} noValidate className="px-6 pt-10 pb-8 sm:px-[60px] sm:pt-[44px] sm:pb-[44px]">
+      <form onSubmit={submit} noValidate className="px-6 pt-10 pb-8 sm:px-[60px] sm:pt-[44px] sm:pb-[45px]">
         <h2 id={titleId} className="text-[24px] leading-8 font-bold text-black">
           {team ? 'Редактировать команду' : 'Создать команду'}
         </h2>
 
-        <div className="mt-[52px] grid gap-x-[100px] gap-y-10 md:grid-cols-[500px_1fr]">
-          <div className="flex flex-col gap-[38px]">
+        <div className="mt-[61px] grid gap-x-[100px] gap-y-10 md:grid-cols-[500px_1fr]">
+          <div className="flex flex-col gap-[50px]">
             <Field label="Название команды" required error={errors.name?.message}>
               {(id, describedBy) => (
                 <input
@@ -152,7 +152,7 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
           </p>
         )}
 
-        <div className="mt-[46px] flex flex-wrap items-center justify-end gap-4">
+        <div className="mt-[60px] flex flex-wrap items-center justify-end gap-4">
           {team && (
             <button
               type="button"
@@ -172,7 +172,7 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
           <button
             type="submit"
             className={cn(
-              'h-[38px] rounded-full px-6 text-[16px] font-bold text-white transition-colors disabled:cursor-progress',
+              'h-[38px] rounded-full px-5 text-[16px] font-bold text-white transition-colors disabled:cursor-progress',
               nameFilled ? 'bg-accent hover:bg-accent-hover active:bg-accent-active' : 'bg-accent-disabled',
             )}
             disabled={save.isPending}
@@ -201,7 +201,7 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
 }
 
 const inputClass =
-  'h-12 w-full rounded-full border border-transparent bg-card px-6 text-[16px] font-light text-ink caret-ink outline-none transition-colors placeholder:text-placeholder focus:border-focus aria-invalid:border-danger'
+  'h-[46px] w-full rounded-full border border-transparent bg-card px-6 text-[16px] font-light text-ink caret-ink outline-none transition-colors placeholder:text-placeholder focus:border-focus aria-invalid:border-danger'
 
 interface FieldProps {
   label: string
@@ -224,7 +224,7 @@ function Field({ label, required, error, children }: FieldProps) {
           </span>
         )}
       </label>
-      <div className="mt-[14px]">{children(id, error ? errorId : undefined)}</div>
+      <div className="mt-[15px]">{children(id, error ? errorId : undefined)}</div>
       {error && (
         <p id={errorId} className="mt-2 pl-6 text-[14px] text-danger">
           {error}
@@ -250,14 +250,14 @@ function MembersPicker({ me, members, onChange, limit }: MembersPickerProps) {
 
   return (
     <section className="relative" aria-labelledby={titleId}>
-      <div className="flex min-h-9 items-center justify-between">
+      <div className="flex items-center justify-between">
         <h3 id={titleId} className="text-[20px] leading-7 font-medium">
           Состав команды ({total}/{limit})
         </h3>
         {limit > 1 && (
           <button
             type="button"
-            className="flex h-9 items-center gap-1 rounded-full px-2 text-[17px] text-ink-muted transition-colors hover:bg-card hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="-my-1 flex h-9 items-center gap-1 rounded-full px-2 text-[17px] text-ink-muted transition-colors hover:bg-card hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             disabled={full}
             aria-expanded={adding}
             onClick={() => setAdding((value) => !value)}
@@ -268,21 +268,21 @@ function MembersPicker({ me, members, onChange, limit }: MembersPickerProps) {
         )}
       </div>
 
-      <ul className="mt-[18px] flex flex-col gap-[10px] text-[18px] leading-[25px]">
+      <ul className="mt-[30px] flex flex-col gap-3 text-[18px] leading-[25px]">
         {me && (
           <li>
             {me.fullName} {me.group} <span className="text-ink-muted">(Вы)</span>
           </li>
         )}
         {members.map((member) => (
-          <li key={member.id} className="flex items-start justify-between gap-3">
+          <li key={member.id} className="flex items-center justify-between gap-3">
             <span>
               {member.fullName} {member.group}
               {member.invited && <span className="text-ink-muted"> · ждёт ответа</span>}
             </span>
             <button
               type="button"
-              className="-my-1 grid size-8 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-card"
+              className="-my-1 -mr-2.5 grid size-8 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-card"
               aria-label={`Убрать из команды: ${member.fullName}`}
               onClick={() => onChange(members.filter((item) => item.id !== member.id))}
             >
