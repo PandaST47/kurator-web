@@ -107,7 +107,9 @@ export function TeamPage() {
         </>
       )}
 
+      {/* key: каждое открытие — новая форма с актуальными значениями команды */}
       <TeamFormDialog
+        key={dialog ?? 'closed'}
         open={dialog !== null}
         team={dialog === 'edit' ? team : null}
         solo={dialog === 'solo' || (dialog === 'edit' && Boolean(team?.solo))}

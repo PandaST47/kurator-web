@@ -38,27 +38,26 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
   const updateTeam = useUpdateTeam()
   const deleteTeam = useDeleteTeam()
   const save = team ? updateTeam : createTeam
-  const [members, setMembers] = useState<(StudentShort & { invited?: boolean })[]>([])
+  // Начальные значения берутся один раз: TeamPage монтирует окно заново при каждом открытии (key)
+  const [members, setMembers] = useState<(StudentShort & { invited?: boolean })[]>(
+    () => team?.members.filter((member) => member.id !== team.leadId) ?? [],
+  )
   const [confirmDelete, setConfirmDelete] = useState(false)
   const {
     register,
     handleSubmit,
-    reset,
     control,
     formState: { errors },
-  } = useForm<FormValues>({ defaultValues: { name: '', project: '', teamprojectUrl: '' } })
+  } = useForm<FormValues>({
+    defaultValues: { name: team?.name ?? '', project: team?.project ?? '', teamprojectUrl: team?.teamprojectUrl ?? '' },
+  })
 
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (open && !dialog.open) {
-      // При каждом открытии — свежие значения команды, а не то, что осталось от прошлой правки
-      reset({ name: team?.name ?? '', project: team?.project ?? '', teamprojectUrl: team?.teamprojectUrl ?? '' })
-      setMembers(team?.members.filter((member) => member.id !== me?.id) ?? [])
-      dialog.showModal()
-    }
+    if (open && !dialog.open) dialog.showModal()
     if (!open && dialog.open) dialog.close()
-  }, [open, team, me?.id, reset])
+  }, [open])
 
   const close = () => {
     setConfirmDelete(false)
