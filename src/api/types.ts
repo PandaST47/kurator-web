@@ -152,21 +152,46 @@ export interface TeamInvitation {
   createdAt: string
 }
 
+/**
+ * Участник на карточке раздела «Участники» (фрейм «Моя команда» 180-1681, компонент «После завершения»).
+ * Приглашённые тоже здесь: пока они не ответили, на фото плашка «Заявка отправлена».
+ */
+export interface TeamMember extends StudentShort {
+  photo: string | null
+  rating: number
+  /** Роль в проекте — «Аналитик», «UX/UI-дизайнер»; у тимлида на карточке вместо неё «Тимлид» */
+  role: string
+  invited: boolean
+  /** Оценка, которую текущий студент поставил участнику после завершения проекта */
+  myScore: number | null
+}
+
 export interface Team {
   id: string
   name: string
   project: string
   teamprojectUrl: string
-  members: StudentShort[]
-  /** Команду одобряет админ, только потом можно подавать заявку куратору */
-  status: 'pending' | 'approved'
+  members: TeamMember[]
+  leadId: string
+  /** Куратор, который принял заявку команды; null — «Не назначен» */
+  curator: string | null
+  /** Одиночный проект (фрейм 183-1802): в составе только сам студент, приглашать некого */
+  solo: boolean
+  /** После «Завершить проект» участников можно оценить, состав больше не меняется */
+  status: 'active' | 'completed'
 }
 
-export interface NewTeam {
+/** Поля окон «Создать команду» и «Редактировать команду» */
+export interface TeamDraft {
   name: string
   project: string
   teamprojectUrl: string
+  /** Кого позвать, не считая себя: новые получат приглашение, убранные из списка — исключаются */
   memberIds: string[]
+}
+
+export interface NewTeam extends TeamDraft {
+  solo: boolean
 }
 
 export interface TeamState {

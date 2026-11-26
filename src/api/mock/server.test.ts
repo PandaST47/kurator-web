@@ -1,12 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FILTERS } from '@/features/filters/options'
 import type { CuratorFilters } from '@/api/types'
 import {
   answerInvitation,
+  completeProject,
   createTeam,
+  deleteTeam,
   getCuratorProfile,
   getTeamState,
+  inviteMember,
   leaveTeam,
+  rateMember,
+  removeMember,
+  transferLead,
+  updateTeam,
   queryCurators,
   queryFavorites,
   searchStudents,
@@ -113,21 +120,107 @@ describe('Моя команда', () => {
     expect(searchStudents('   ', [])).toEqual([])
   })
 
-  it('создаёт команду: студент становится тимлидом, без названия — ошибка', () => {
-    expect(() => createTeam({ name: '  ', project: '', teamprojectUrl: '', memberIds: [] })).toThrow()
-    const team = createTeam({ name: 'Куратор', project: '', teamprojectUrl: '', memberIds: ['s-1'] })
-    expect(team.members.map((member) => member.id)).toEqual(['s-0', 's-1'])
-    expect(team.status).toBe('pending')
-    expect(() => createTeam({ name: 'Ещё одна', project: '', teamprojectUrl: '', memberIds: [] })).toThrow()
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const draft = (memberIds: string[] = []) => ({ name: 'Куратор', project: '', teamprojectUrl: '', memberIds })
+
+  it('создаёт команду: студент — тимлид, остальные получают приглашение; без названия — ошибка', () => {
+    expect(() => createTeam({ ...draft(), name: '  ', solo: false })).toThrow()
+    const team = createTeam({ ...draft(['s-1', 's-3']), solo: false })
+    expect(team.leadId).toBe('s-0')
+    expect(team.members.map((member) => [member.id, member.invited])).toEqual([
+      ['s-0', false],
+      ['s-1', true],
+      ['s-3', true],
+    ])
+    expect(team.curator).toBeNull()
+    expect(() => createTeam({ ...draft(), solo: false })).toThrow()
+    deleteTeam()
+    expect(getTeamState().team).toBeNull()
+  })
+
+  it('одиночный проект: в составе только сам студент, позвать никого нельзя', () => {
+    const team = createTeam({ ...draft(['s-1']), solo: true })
+    expect(team.members.map((member) => member.id)).toEqual(['s-0'])
+    expect(() => inviteMember('s-1')).toThrow('одиночном')
+    deleteTeam()
+  })
+
+  it('приглашённый становится участником, когда «ответит»; Сидоренко пока думает', () => {
+    vi.useFakeTimers()
+    createTeam({ ...draft(['s-1', 's-3']), solo: false })
+    vi.advanceTimersByTime(3000)
+    expect(getTeamState().team?.members.filter((member) => member.invited)).toHaveLength(2)
+    vi.advanceTimersByTime(1500)
+    const invited = getTeamState().team?.members.filter((member) => member.invited)
+    expect(invited?.map((member) => member.id)).toEqual(['s-3'])
+    deleteTeam()
+  })
+
+  it('редактирование: убранные из списка исключаются, новые — приглашаются, не больше пяти', () => {
+    createTeam({ ...draft(['s-1', 's-3']), solo: false })
+    const team = updateTeam({
+      name: ' ML-старт ',
+      project: 'Распознавание эмоций',
+      teamprojectUrl: '',
+      memberIds: ['s-3', 's-6'],
+    })
+    expect(team.name).toBe('ML-старт')
+    expect(team.members.map((member) => member.id)).toEqual(['s-0', 's-3', 's-6'])
+    inviteMember('s-2')
+    inviteMember('s-4')
+    expect(() => inviteMember('s-5')).toThrow('не больше 5')
+    removeMember('s-4')
+    expect(getTeamState().team?.members).toHaveLength(4)
+    expect(() => removeMember('s-0')).toThrow()
+    deleteTeam()
+  })
+
+  it('роль тимлида передаётся только участнику, после этого управлять составом нельзя', () => {
+    vi.useFakeTimers()
+    createTeam({ ...draft(['s-1', 's-3']), solo: false })
+    expect(() => transferLead('s-1')).toThrow('только участнику')
+    vi.advanceTimersByTime(5000)
+    transferLead('s-1')
+    expect(getTeamState().team?.leadId).toBe('s-1')
+    expect(() => removeMember('s-3')).toThrow('тимлид')
     leaveTeam()
     expect(getTeamState().team).toBeNull()
   })
 
-  it('принятое приглашение делает студента участником «ML-старт» и гасит остальные', () => {
+  it('после завершения проекта не ответившие выбывают, участников можно оценить от 1 до 5', () => {
+    vi.useFakeTimers()
+    createTeam({ ...draft(['s-1', 's-3']), solo: false })
+    expect(() => rateMember('s-1', 5)).toThrow('после завершения')
+    vi.advanceTimersByTime(5000)
+    completeProject()
+    const team = getTeamState().team
+    expect(team?.status).toBe('completed')
+    expect(team?.members.map((member) => member.id)).toEqual(['s-0', 's-1'])
+    expect(() => rateMember('s-1', 6)).toThrow()
+    rateMember('s-1', 5)
+    expect(getTeamState().team?.members[1].myScore).toBe(5)
+    expect(() => inviteMember('s-2')).toThrow('завершён')
+    leaveTeam()
+  })
+
+  it('принятое приглашение — команда «ML-старт» как в макете: тимлид Петров, Сидоренко ещё не ответила', () => {
     expect(getTeamState().invitations).toHaveLength(1)
     answerInvitation('inv-1', true)
     const state = getTeamState()
     expect(state.team?.name).toBe('ML-старт')
+    expect(state.team?.leadId).toBe('s-6')
+    expect(state.team?.members.map((member) => [member.id, member.invited])).toEqual([
+      ['s-6', false],
+      ['s-1', false],
+      ['s-0', false],
+      ['s-3', true],
+    ])
     expect(state.invitations).toEqual([])
+    // Участник не тимлид: менять состав не может, но выйти — может
+    expect(() => inviteMember('s-2')).toThrow('тимлид')
+    leaveTeam()
   })
 })

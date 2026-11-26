@@ -1,14 +1,21 @@
 import {
   answerInvitation as answerInvitationOnServer,
+  completeProject as completeProjectOnServer,
   createTeam as createTeamOnServer,
+  deleteTeam as deleteTeamOnServer,
   getCuratorProfile,
   getTeamState,
+  inviteMember as inviteMemberOnServer,
   leaveTeam as leaveTeamOnServer,
   markApplicationSent,
   queryCurators,
   queryFavorites,
+  rateMember as rateMemberOnServer,
+  removeMember as removeMemberOnServer,
   searchStudents,
   setFavorite,
+  transferLead as transferLeadOnServer,
+  updateTeam as updateTeamOnServer,
   withdrawApplication,
 } from './mock/server'
 import { student } from './mock/data'
@@ -21,7 +28,7 @@ import type {
   NewTeam,
   StudentProfile,
   StudentShort,
-  Team,
+  TeamDraft,
   TeamState,
 } from './types'
 
@@ -87,14 +94,26 @@ export function findStudents(search: string, excludeIds: string[]): Promise<Stud
   return delay(() => searchStudents(search, excludeIds), 200)
 }
 
-export function createTeam(input: NewTeam): Promise<Team> {
-  return delay(() => createTeamOnServer(input))
+/*
+  Любое изменение команды отвечает новым состоянием раздела целиком: клиенту не нужно
+  собирать его из кусочков, а состав, тимлид и статус всегда согласованы между собой.
+*/
+function changeTeam(change: () => void, ms = NETWORK_DELAY_MS): Promise<TeamState> {
+  return delay(() => {
+    change()
+    return structuredClone(getTeamState())
+  }, ms)
 }
 
-export function answerInvitation(invitationId: string, accept: boolean): Promise<void> {
-  return delay(() => answerInvitationOnServer(invitationId, accept), 350)
-}
-
-export function leaveTeam(): Promise<void> {
-  return delay(() => leaveTeamOnServer(), 300)
-}
+export const createTeam = (input: NewTeam) => changeTeam(() => createTeamOnServer(input))
+export const updateTeam = (input: TeamDraft) => changeTeam(() => updateTeamOnServer(input))
+export const inviteMember = (studentId: string) => changeTeam(() => inviteMemberOnServer(studentId), 300)
+export const removeMember = (studentId: string) => changeTeam(() => removeMemberOnServer(studentId), 300)
+export const transferLead = (studentId: string) => changeTeam(() => transferLeadOnServer(studentId), 300)
+export const completeProject = () => changeTeam(completeProjectOnServer)
+export const rateMember = (studentId: string, score: number) =>
+  changeTeam(() => rateMemberOnServer(studentId, score), 250)
+export const deleteTeam = () => changeTeam(deleteTeamOnServer)
+export const leaveTeam = () => changeTeam(leaveTeamOnServer, 300)
+export const answerInvitation = (invitationId: string, accept: boolean) =>
+  changeTeam(() => answerInvitationOnServer(invitationId, accept), 350)

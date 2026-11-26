@@ -1,5 +1,9 @@
+import belovaPhoto from '@/assets/photos/belova.webp'
 import ivanovPortrait from '@/assets/photos/ivanov-full.webp'
 import ivanovPhoto from '@/assets/photos/ivanov.webp'
+import konstantinPhoto from '@/assets/photos/konstantin.webp'
+import petrovPhoto from '@/assets/photos/petrov.webp'
+import sidorenkoPhoto from '@/assets/photos/sidorenko.webp'
 import studentPhoto from '@/assets/photos/student.webp'
 import volkovaPortrait from '@/assets/photos/volkova-full.webp'
 import volkovaPhoto from '@/assets/photos/volkova.webp'
@@ -11,7 +15,6 @@ import type {
   MentorshipDuration,
   ProfileTag,
   StudentProfile,
-  StudentShort,
   TeamInvitation,
 } from '@/api/types'
 
@@ -268,17 +271,43 @@ export const REVIEW_POOL: Omit<CuratorReview, 'id' | 'createdAt'>[] = [
 
 /* ——— Моя команда ——— */
 
+/** Однокурсник в поиске «Добавить участника» и на карточке участника команды */
+export interface ClassmateRecord {
+  id: string
+  fullName: string
+  group: string
+  photo: string | null
+  rating: number
+  role: string
+  /**
+   * Через сколько миллисекунд однокурсник примет приглашение; null — пока думает.
+   * Так на тестовом сервере видны оба состояния карточки: «Заявка отправлена» и принятый участник.
+   */
+  acceptsAfterMs: number | null
+}
+
+/** Карточка самого студента в команде: фото из макета, роль из анкеты */
+export const me: ClassmateRecord = {
+  id: student.id,
+  fullName: student.fullName,
+  group: student.group,
+  photo: belovaPhoto,
+  rating: student.rating,
+  role: 'Аналитик данных',
+  acceptsAfterMs: 0,
+}
+
 /** Однокурсники, которых можно позвать в команду, — как в выпадающем списке «Добавить участника» */
 // prettier-ignore
-export const students: StudentShort[] = [
-  { id: 's-1', fullName: 'Константинопольский Константин Александрович', group: 'РИ-430940' },
-  { id: 's-2', fullName: 'Сидоров Иван Петрович', group: 'РИ-341103' },
-  { id: 's-3', fullName: 'Сидоренко Анна Владимировна', group: 'РИ-341103' },
-  { id: 's-4', fullName: 'Сидельников Константин Андреевич', group: 'РИ-341103' },
-  { id: 's-5', fullName: 'Сидорчук Елена Игоревна', group: 'РИ-341103' },
-  { id: 's-6', fullName: 'Петров Иван Алексеевич', group: 'РИ-430900' },
-  { id: 's-7', fullName: 'Морозова Дарья Олеговна', group: 'РИ-430941' },
-  { id: 's-8', fullName: 'Ахметов Тимур Ринатович', group: 'РИ-430942' },
+export const classmates: ClassmateRecord[] = [
+  { id: 's-1', fullName: 'Константинопольский Константин Александрович', group: 'РИ-430940', photo: konstantinPhoto, rating: 4.9, role: 'Аналитик', acceptsAfterMs: 4000 },
+  { id: 's-2', fullName: 'Сидоров Иван Петрович', group: 'РИ-341103', photo: null, rating: 4.6, role: 'Бэкенд-разработчик', acceptsAfterMs: 6000 },
+  { id: 's-3', fullName: 'Сидоренко Анна Владимировна', group: 'РИ-341103', photo: sidorenkoPhoto, rating: 4.9, role: 'UX/UI-дизайнер', acceptsAfterMs: null },
+  { id: 's-4', fullName: 'Сидельников Константин Андреевич', group: 'РИ-341103', photo: null, rating: 4.5, role: 'Фронтенд-разработчик', acceptsAfterMs: 5000 },
+  { id: 's-5', fullName: 'Сидорчук Елена Игоревна', group: 'РИ-341103', photo: null, rating: 4.7, role: 'Тестировщик', acceptsAfterMs: 5000 },
+  { id: 's-6', fullName: 'Петров Иван Алексеевич', group: 'РИ-430900', photo: petrovPhoto, rating: 4.8, role: 'ML-инженер', acceptsAfterMs: 3000 },
+  { id: 's-7', fullName: 'Морозова Дарья Олеговна', group: 'РИ-430941', photo: null, rating: 4.7, role: 'Дизайнер', acceptsAfterMs: 5000 },
+  { id: 's-8', fullName: 'Ахметов Тимур Ринатович', group: 'РИ-430942', photo: null, rating: 4.4, role: 'Бэкенд-разработчик', acceptsAfterMs: 5000 },
 ]
 
 export const initialInvitations: TeamInvitation[] = [
@@ -291,7 +320,18 @@ export const initialInvitations: TeamInvitation[] = [
   },
 ]
 
-/** Состав команды «ML-старт» на случай, если студент примет приглашение */
-export const invitationTeams: Record<string, { memberIds: string[]; teamprojectUrl: string }> = {
-  'inv-1': { memberIds: ['s-6', 's-7', 's-8'], teamprojectUrl: TEAMPROJECT },
+/**
+ * Команда «ML-старт» из фрейма «Моя команда»: тимлид Петров, Константинопольский уже в команде,
+ * Сидоренко ещё не ответила на приглашение. Студент попадает сюда, если примет приглашение.
+ */
+export const invitationTeams: Record<
+  string,
+  { leadId: string; memberIds: string[]; invitedIds: string[]; teamprojectUrl: string }
+> = {
+  'inv-1': {
+    leadId: 's-6',
+    memberIds: ['s-6', 's-1'],
+    invitedIds: ['s-3'],
+    teamprojectUrl: 'https://teamproject.urfu.ru/#/a8ab1525-74d2572f5c1e',
+  },
 }

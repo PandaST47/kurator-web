@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { CuratorCard as CuratorCardData } from '@/api/types'
 import { HeartIcon } from '@/components/ui/icons'
+import { Initials } from '@/components/ui/Initials'
 import { cn } from '@/lib/cn'
 import { ApplicationSentDialog } from './ApplicationSentDialog'
 import { ForecastChip } from './ForecastChip'
@@ -122,20 +123,3 @@ export function CuratorCard({ curator }: CuratorCardProps) {
 
 const actionClass =
   'mt-auto -mr-1.5 self-end rounded-full bg-accent px-5 text-[14px] leading-[31px] font-bold text-white transition-colors hover:bg-accent-hover active:bg-accent-active disabled:cursor-progress disabled:opacity-80'
-
-/** Заглушка вместо фото, пока куратор его не загрузил */
-function Initials({ name }: { name: string }) {
-  const initials = name
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-  return (
-    <div
-      className="grid size-full place-items-center bg-linear-to-br from-cream to-tag text-[64px] font-extrabold text-accent/25 select-none"
-      aria-hidden="true"
-    >
-      {initials}
-    </div>
-  )
-}

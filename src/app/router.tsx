@@ -38,6 +38,8 @@ export const router = createBrowserRouter([
         path: 'curators/:curatorId',
         lazy: () => import('@/pages/CuratorProfilePage').then((module) => ({ Component: module.CuratorProfilePage })),
       },
+      // Профиля студента в макете ещё нет — «Открыть профиль» на карточке участника ведёт сюда
+      { path: 'students/:studentId', element: <ComingSoonPage title="Профиль студента" /> },
       { path: '*', element: <ComingSoonPage title="Страница не найдена" /> },
     ],
   },

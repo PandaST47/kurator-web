@@ -6,6 +6,8 @@ import {
   type CuratorProfile,
   type FavoritesQuery,
   type NewTeam,
+  type TeamDraft,
+  type TeamMember,
   type ProfileTag,
   type Team,
   type TeamState,
@@ -24,8 +26,10 @@ import {
   PROJECT_POOL,
   profileExtras,
   REVIEW_POOL,
+  classmates,
+  me,
   student,
-  students,
+  type ClassmateRecord,
   type CuratorRecord,
 } from './data'
 
@@ -213,37 +217,141 @@ export function getCuratorProfile(curatorId: string): CuratorProfile | null {
 
 /* ——— Моя команда ——— */
 
-const me = { id: student.id, fullName: student.fullName, group: student.group }
 const MAX_TEAM_SIZE = 5
 
+/** Когда отправлено приглашение: однокурсник «отвечает» через acceptsAfterMs после этого момента */
+const invitedAt = new Map<string, number>()
+
+const findClassmate = (id: string) => (id === me.id ? me : classmates.find((item) => item.id === id))
+
+function toMember(record: ClassmateRecord, invited = false): TeamMember {
+  const { id, fullName, group, photo, rating, role } = record
+  if (invited) invitedAt.set(id, Date.now())
+  return { id, fullName, group, photo, rating, role, invited, myScore: null }
+}
+
+function requireTeam() {
+  if (!team) throw new Error('Вы пока не состоите в команде')
+  applyAnswers(team)
+  return team
+}
+
+function requireLead() {
+  const current = requireTeam()
+  if (current.leadId !== me.id) throw new Error('Это может сделать только тимлид')
+  if (current.status === 'completed') throw new Error('Проект завершён — состав больше не меняется')
+  return current
+}
+
+/** Приглашённые, у которых вышло время «подумать», становятся участниками */
+function applyAnswers(current: Team) {
+  const now = Date.now()
+  for (const member of current.members) {
+    const delay = findClassmate(member.id)?.acceptsAfterMs
+    if (member.invited && delay != null && now - (invitedAt.get(member.id) ?? now) >= delay) member.invited = false
+  }
+}
+
 export function getTeamState(): TeamState {
+  if (team) applyAnswers(team)
   return { team, invitations }
 }
 
 export function searchStudents(search: string, excludeIds: string[]) {
   const query = search.trim().toLocaleLowerCase('ru')
   if (!query) return []
-  return students.filter(
-    (item) =>
-      !excludeIds.includes(item.id) &&
-      (item.fullName.toLocaleLowerCase('ru').includes(query) || item.group.toLocaleLowerCase('ru').includes(query)),
-  )
+  return classmates
+    .filter(
+      (item) =>
+        !excludeIds.includes(item.id) &&
+        (item.fullName.toLocaleLowerCase('ru').includes(query) || item.group.toLocaleLowerCase('ru').includes(query)),
+    )
+    .map(({ id, fullName, group }) => ({ id, fullName, group }))
+}
+
+/** Однокурсники в том порядке, в каком их добавили в список */
+function invitees(memberIds: string[]) {
+  return memberIds.flatMap((id) => classmates.filter((item) => item.id === id))
+}
+
+function cleanDraft(input: TeamDraft) {
+  const name = input.name.trim()
+  if (!name) throw new Error('Введите название команды')
+  return { name, project: input.project.trim(), teamprojectUrl: input.teamprojectUrl.trim() }
 }
 
 export function createTeam(input: NewTeam): Team {
   if (team) throw new Error('Вы уже состоите в команде')
-  const name = input.name.trim()
-  if (!name) throw new Error('Введите название команды')
-  const others = students.filter((item) => input.memberIds.includes(item.id))
+  const others = input.solo ? [] : invitees(input.memberIds).slice(0, MAX_TEAM_SIZE - 1)
   team = {
     id: `team-${Date.now()}`,
-    name,
-    project: input.project.trim(),
-    teamprojectUrl: input.teamprojectUrl.trim(),
-    members: [me, ...others].slice(0, MAX_TEAM_SIZE),
-    status: 'pending',
+    ...cleanDraft(input),
+    members: [toMember(me), ...others.map((item) => toMember(item, true))],
+    leadId: me.id,
+    curator: null,
+    solo: input.solo,
+    status: 'active',
   }
   return team
+}
+
+/** «Сохранить» в окне «Редактировать команду»: убранные из списка исключаются, новые получают приглашение */
+export function updateTeam(input: TeamDraft): Team {
+  const current = requireLead()
+  const keep = current.members.filter((member) => member.id === me.id || input.memberIds.includes(member.id))
+  const added = current.solo ? [] : invitees(input.memberIds.filter((id) => !keep.some((member) => member.id === id)))
+  team = {
+    ...current,
+    ...cleanDraft(input),
+    members: [...keep, ...added.map((item) => toMember(item, true))].slice(0, MAX_TEAM_SIZE),
+  }
+  return team
+}
+
+export function inviteMember(studentId: string) {
+  const current = requireLead()
+  if (current.solo) throw new Error('В одиночном проекте нет других участников')
+  if (current.members.length >= MAX_TEAM_SIZE) throw new Error(`В команде не больше ${MAX_TEAM_SIZE} человек`)
+  if (current.members.some((member) => member.id === studentId)) throw new Error('Этот студент уже в команде')
+  const record = classmates.find((item) => item.id === studentId)
+  if (!record) throw new Error('Студент не найден')
+  current.members.push(toMember(record, true))
+}
+
+/** «Исключить из команды» и «Отменить приглашение» — для сервера это одно действие */
+export function removeMember(studentId: string) {
+  const current = requireLead()
+  if (studentId === me.id) throw new Error('Тимлид не может исключить себя — передайте роль или удалите команду')
+  current.members = current.members.filter((member) => member.id !== studentId)
+  invitedAt.delete(studentId)
+}
+
+export function transferLead(studentId: string) {
+  const current = requireLead()
+  const member = current.members.find((item) => item.id === studentId)
+  if (!member || member.invited) throw new Error('Роль тимлида можно передать только участнику команды')
+  current.leadId = studentId
+}
+
+export function completeProject() {
+  const current = requireLead()
+  // Кто так и не ответил на приглашение, в завершённый проект не попадает
+  current.members = current.members.filter((member) => !member.invited)
+  current.status = 'completed'
+}
+
+export function rateMember(studentId: string, score: number) {
+  const current = requireTeam()
+  if (current.status !== 'completed') throw new Error('Оценить участников можно после завершения проекта')
+  if (!Number.isInteger(score) || score < 1 || score > 5) throw new Error('Оценка — от 1 до 5')
+  const member = current.members.find((item) => item.id === studentId && item.id !== me.id)
+  if (!member) throw new Error('Участник не найден')
+  member.myScore = score
+}
+
+export function deleteTeam() {
+  requireLead()
+  team = null
 }
 
 export function answerInvitation(invitationId: string, accept: boolean) {
@@ -252,18 +360,32 @@ export function answerInvitation(invitationId: string, accept: boolean) {
   invitations = invitations.filter((item) => item.id !== invitationId)
   if (!accept) return
   const details = invitationTeams[invitationId]
+  const accepted = invitees(details?.memberIds ?? [])
   team = {
     id: `team-${invitationId}`,
     name: invitation.teamName,
     project: invitation.project,
     teamprojectUrl: details?.teamprojectUrl ?? '',
-    members: [...students.filter((item) => details?.memberIds.includes(item.id)), me],
-    status: 'approved',
+    // Порядок как в макете: тимлид, участники, затем вы и те, кто ещё не ответил
+    members: [
+      ...accepted.map((item) => toMember(item)),
+      toMember(me),
+      ...invitees(details?.invitedIds ?? []).map((item) => toMember(item, true)),
+    ],
+    leadId: details?.leadId ?? accepted[0]?.id ?? me.id,
+    curator: null,
+    solo: false,
+    status: 'active',
   }
   // Вступив в одну команду, студент не может принять другие приглашения
   invitations = []
 }
 
+/** Участник выходит сам; тимлиду сначала нужно передать роль. Из завершённого проекта может выйти любой. */
 export function leaveTeam() {
+  const current = requireTeam()
+  if (current.leadId === me.id && current.status === 'active' && current.members.length > 1) {
+    throw new Error('Сначала передайте роль тимлида другому участнику')
+  }
   team = null
 }

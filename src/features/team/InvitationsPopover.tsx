@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { TeamInvitation } from '@/api/types'
 import { cn } from '@/lib/cn'
 import { formatAgo } from '@/lib/format'
+import { useDismiss } from '@/lib/useDismiss'
 import { useAnswerInvitation } from './queries'
 
 interface InvitationsPopoverProps {
@@ -21,23 +22,10 @@ export function InvitationsPopover({ invitations, disabled = false }: Invitation
   const panelId = useId()
   const answer = useAnswerInvitation()
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      buttonRef.current?.focus()
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  useDismiss(rootRef, open, (reason) => {
+    setOpen(false)
+    if (reason === 'escape') buttonRef.current?.focus()
+  })
 
   const count = disabled ? 0 : invitations.length
 
