@@ -1,3 +1,4 @@
+import { current, save, submit, withdraw, activeRequest, myId, personName, rating, tags } from './workspace'
 import { calculateForecast } from '@/lib/forecast'
 import {
   CURATORS_PAGE_SIZE,
@@ -18,9 +19,6 @@ import {
 } from '@/api/types'
 import {
   curators,
-  initialApplications,
-  initialFavorites,
-  initialInvitations,
   invitationTeams,
   portraits,
   PROJECT_POOL,
@@ -38,11 +36,25 @@ import {
   Прогноз совместимости тоже считается здесь — клиент только показывает готовое число.
 */
 
-const applications = new Map(initialApplications)
-/** Избранное: id куратора → когда добавлен (для сортировки «По дате добавления») */
-const favorites = new Map(initialFavorites)
-let invitations = [...initialInvitations]
-let team: Team | null = null
+const favorites = new Map(current().favorites)
+let { team, invitations } = current().team
+const details = current().people[myId]
+if (details) {
+  student.fullName = me.fullName = details.name
+  if (team) for (const m of team.members) if (m.id === myId) m.fullName = details.name
+  student.firstName = details.name.trim().split(/\s+/)[1] || details.name
+  student.tags = { skills: tags(details.skills), interests: tags(details.interests), goals: tags(details.goals) }
+  student.profileCompleteness = Object.values(student.tags).every((v) => v.length) && details.about ? 1 : 0.7
+}
+for (const c of curators) {
+  const profile = current().people[c.id]
+  if (profile) {
+    c.fullName = profile.name
+    c.tags = tags([profile.skills, profile.goals, profile.interests].join(','))
+    c.hoursPerWeek = profile.hours
+    c.durations = profile.durations as typeof c.durations
+  }
+}
 
 const studentTags = Object.values(student.tags).flat()
 const sectionOf = new Map<string, MatchSection>(
@@ -75,19 +87,19 @@ function toCard(curator: CuratorRecord): CuratorCard {
     position: curator.position,
     company: curator.company,
     photo: curator.photo,
-    rating: curator.rating,
+    rating: rating(curator.id, curator.rating),
     matchedTags,
     forecast: calculateForecast({
       matchedTags: matchedTags.length,
       totalTags: studentTags.length,
-      curatorRating: curator.rating,
-      studentRating: student.rating,
+      curatorRating: rating(curator.id, curator.rating),
+      studentRating: rating(myId, student.rating),
       curatorProjects: curator.projects,
       studentProjects: student.projects,
     }),
     isBestMatch: false,
-    applicationSent: applications.has(curator.id),
-    applicationStatus: applications.get(curator.id) ?? null,
+    applicationSent: !!activeRequest(curator.id),
+    applicationStatus: activeRequest(curator.id)?.status ?? null,
     favorite: favorites.has(curator.id),
   }
 }
@@ -136,16 +148,17 @@ export function queryCurators({ filters, search, sort }: CuratorsQuery, cursor: 
 }
 
 export function markApplicationSent(curatorId: string) {
-  applications.set(curatorId, 'sent')
+  submit(curatorId)
 }
 
 export function withdrawApplication(curatorId: string) {
-  applications.delete(curatorId)
+  withdraw(curatorId)
 }
 
 export function setFavorite(curatorId: string, favorite: boolean) {
   if (favorite) favorites.set(curatorId, new Date().toISOString())
   else favorites.delete(curatorId)
+  save({ favorites: [...favorites] })
 }
 
 /* ——— Избранное ——— */
@@ -206,10 +219,33 @@ function generatedExtras(curator: CuratorRecord) {
 export function getCuratorProfile(curatorId: string): CuratorProfile | null {
   const curator = curators.find((item) => item.id === curatorId)
   if (!curator) return null
+  const extra = profileExtras[curator.id] ?? generatedExtras(curator)
+  const info = current().people[curator.id]
+  const added = current()
+    .reviews.filter((r) => r.to === curator.id)
+    .map((r) => ({
+      author: personName(r.from),
+      rating: r.stars.reduce((a, b) => a + b, 0) / 5,
+      text: r.text,
+      id: String(r.at),
+      createdAt: new Date(r.at).toISOString(),
+    }))
+  const sections = { ...extra.sections }
+  if (details || info)
+    for (const key of ['goals', 'skills', 'interests'] as const) {
+      const names = info ? tags(info[key]) : extra.sections[key].map((t) => t.name)
+      sections[key] = names
+        .map((name) => ({ name, matched: studentTagSet.has(name) }))
+        .sort((a, b) => Number(b.matched) - Number(a.matched))
+    }
   return {
     ...toCard(curator),
     portrait: portraits[curator.id] ?? curator.photo,
-    ...(profileExtras[curator.id] ?? generatedExtras(curator)),
+    ...extra,
+    sections,
+    about: info?.about ?? extra.about,
+    reviewsCount: extra.reviewsCount + added.length,
+    reviews: [...added, ...extra.reviews],
     hoursPerWeek: curator.hoursPerWeek,
     durations: curator.durations,
   }
@@ -220,7 +256,16 @@ export function getCuratorProfile(curatorId: string): CuratorProfile | null {
 const MAX_TEAM_SIZE = 5
 
 /** Когда отправлено приглашение: однокурсник «отвечает» через acceptsAfterMs после этого момента */
-const invitedAt = new Map<string, number>()
+const invitedAt = new Map<string, number>(current().invites)
+export function refreshCollections() {
+  const stored = current()
+  team = stored.team.team
+  invitations = stored.team.invitations
+  invitedAt.clear()
+  for (const [k, v] of stored.invites) invitedAt.set(k, v)
+  favorites.clear()
+  for (const [k, v] of stored.favorites) favorites.set(k, v)
+}
 
 const findClassmate = (id: string) => (id === me.id ? me : classmates.find((item) => item.id === id))
 
@@ -254,7 +299,10 @@ function applyAnswers(current: Team) {
 
 export function getTeamState(): TeamState {
   if (team) applyAnswers(team)
-  return { team, invitations }
+  return { team: team?.members.some((m) => m.id === myId) ? team : null, invitations }
+}
+export function storeTeam() {
+  save({ team: { team, invitations }, invites: [...invitedAt] })
 }
 
 export function searchStudents(search: string, excludeIds: string[]) {
@@ -281,7 +329,7 @@ function cleanDraft(input: TeamDraft) {
 }
 
 export function createTeam(input: NewTeam): Team {
-  if (team) throw new Error('Вы уже состоите в команде')
+  if (team?.members.some((m) => m.id === myId)) throw new Error('Вы уже состоите в команде')
   const others = input.solo ? [] : invitees(input.memberIds).slice(0, MAX_TEAM_SIZE - 1)
   team = {
     id: `team-${Date.now()}`,
@@ -388,4 +436,31 @@ export function leaveTeam() {
     throw new Error('Сначала передайте роль тимлида другому участнику')
   }
   team = null
+}
+
+export function adminUpdateTeam(memberId: string | null, mentorId?: string) {
+  if (current().role !== 'admin' || !team) return
+  if (memberId) {
+    const existing = team.members.find((m) => m.id === memberId)
+    if (existing) {
+      team.members = team.members.filter((m) => m !== existing)
+      if (team.leadId === memberId) team.leadId = team.members[0]?.id ?? ''
+      if (!team.members.length) team = null
+    } else {
+      const member = findClassmate(memberId)
+      if (member && team.members.length < MAX_TEAM_SIZE) {
+        team.solo = false
+        team.members.push(toMember(member))
+      }
+    }
+  }
+  if (team && mentorId !== undefined) team.curator = mentorId ? personName(mentorId) : null
+  storeTeam()
+}
+
+export function chooseMemberRole(value: string) {
+  const member = team?.members.find((m) => m.id === myId)
+  if (!member || team?.status !== 'active' || current().role !== 'student') return
+  member.role = value
+  storeTeam()
 }

@@ -1,3 +1,4 @@
+import { canApply, useWorkspace } from '@/api/mock/workspace'
 import { Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -23,6 +24,7 @@ interface CuratorCardProps {
  * Плашка на фото показывает статус заявки (компонент «Теги») или «Лучшее совпадение».
  */
 export function CuratorCard({ curator }: CuratorCardProps) {
+  useWorkspace()
   const navigate = useNavigate()
   const sendApplication = useSendApplication()
   const cancelApplication = useCancelApplication()
@@ -33,7 +35,7 @@ export function CuratorCard({ curator }: CuratorCardProps) {
 
   return (
     <article
-      className="flex h-[458px] flex-col overflow-hidden rounded-card bg-card"
+      className="flex h-full min-h-[458px] flex-col overflow-hidden rounded-card bg-card"
       aria-label={curator.fullName}
       onDoubleClick={() => !dialogOpen && openProfile()}
     >
@@ -64,7 +66,7 @@ export function CuratorCard({ curator }: CuratorCardProps) {
 
       <div className="flex flex-1 flex-col px-5 pt-3.5 pb-3.5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-[20px] leading-[27px] font-bold text-black">
+          <h3 className="text-[19px] leading-[25px] font-bold [overflow-wrap:anywhere] text-black">
             {/* Имя — ссылка на полную карточку: двойной клик из ТЗ не найти без подсказки, а ссылку видно сразу */}
             <Link to={`/curators/${curator.id}`} className="rounded hover:text-accent">
               {curator.fullName}
@@ -78,14 +80,14 @@ export function CuratorCard({ curator }: CuratorCardProps) {
         </div>
 
         <p className="mt-[7px] text-[14px] leading-5">
-          <span className="font-light text-ink-muted">{curator.position}</span>
+          <span className="font-light text-ink-soft">{curator.position}</span>
           <span className="mx-[7px] text-[#bfb6ad]" aria-hidden="true">
             •
           </span>
           <span className="text-forest">{curator.company}</span>
         </p>
 
-        <ul className="mt-[21px] flex flex-wrap gap-1" aria-label="Совпадающие теги">
+        <ul className="mt-4 mb-4 flex flex-wrap gap-1" aria-label="Совпадающие теги">
           {curator.matchedTags.slice(0, VISIBLE_TAGS).map((tag) => (
             <li key={tag} className="rounded-full bg-tag px-[13px] text-[14px] leading-6 text-ink">
               {tag}
@@ -93,9 +95,9 @@ export function CuratorCard({ curator }: CuratorCardProps) {
           ))}
         </ul>
 
-        {curator.applicationSent ? (
+        {curator.applicationSent || !canApply() ? (
           <button type="button" className={actionClass} onClick={openProfile}>
-            Подробнее
+            Открыть анкету
           </button>
         ) : (
           <button
@@ -122,4 +124,4 @@ export function CuratorCard({ curator }: CuratorCardProps) {
 }
 
 const actionClass =
-  'mt-auto -mr-1.5 self-end rounded-full bg-accent px-5 text-[14px] leading-[31px] font-bold text-white transition-colors hover:bg-accent-hover active:bg-accent-active disabled:cursor-progress disabled:opacity-80'
+  'mt-auto -mr-1.5 self-end rounded-full bg-accent px-5 text-[14px] leading-[38px] font-bold text-white transition-colors hover:bg-accent-hover active:bg-accent-active disabled:cursor-progress disabled:opacity-80'

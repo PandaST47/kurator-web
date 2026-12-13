@@ -1,3 +1,6 @@
+import { Link } from 'react-router'
+import { curators } from '@/api/mock/data'
+import { personName } from '@/api/mock/workspace'
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import type { Team } from '@/api/types'
@@ -22,6 +25,7 @@ export function TeamInfoCard({ team, meId, onEdit }: TeamInfoCardProps) {
   const leave = useLeaveTeam()
   const iAmLead = team.leadId === meId
   const active = team.status === 'active'
+  const mentor = curators.find((c) => personName(c.id) === team.curator)
   const waiting = team.members.filter((member) => member.invited).length
 
   return (
@@ -64,8 +68,19 @@ export function TeamInfoCard({ team, meId, onEdit }: TeamInfoCardProps) {
             <Empty>Ссылки пока нет</Empty>
           )}
         </Item>
-        <Item label="Куратор">{team.curator ?? 'Не назначен'}</Item>
+        <Item label="Куратор">
+          {mentor ? (
+            <Link className="line-link" to={'/curators/' + mentor.id}>
+              {team.curator} · ★ {mentor.rating}
+            </Link>
+          ) : (
+            (team.curator ?? 'Не назначен')
+          )}
+        </Item>
       </dl>
+      <Link to="/support" className="line-link mt-5">
+        Помощь администратора
+      </Link>
 
       <div className="mt-auto flex flex-wrap items-center justify-end gap-3 pt-[49px]">
         {!active ? (

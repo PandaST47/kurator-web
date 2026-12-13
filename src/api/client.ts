@@ -5,6 +5,7 @@ import {
   deleteTeam as deleteTeamOnServer,
   getCuratorProfile,
   getTeamState,
+  storeTeam,
   inviteMember as inviteMemberOnServer,
   leaveTeam as leaveTeamOnServer,
   markApplicationSent,
@@ -101,6 +102,7 @@ export function findStudents(search: string, excludeIds: string[]): Promise<Stud
 function changeTeam(change: () => void, ms = NETWORK_DELAY_MS): Promise<TeamState> {
   return delay(() => {
     change()
+    storeTeam()
     return structuredClone(getTeamState())
   }, ms)
 }

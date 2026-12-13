@@ -27,7 +27,7 @@ export function ForecastChip({ forecast, defaultOpen = false }: ForecastChipProp
       <div
         id={detailsId}
         hidden={!open}
-        className="absolute right-5 bottom-[45px] rounded-lg bg-tooltip px-3 pt-[5px] pb-1 text-[12px] leading-[14.75px] font-light whitespace-nowrap text-white/90 backdrop-blur-[2px]"
+        className="absolute right-5 bottom-[49px] rounded-lg bg-tooltip px-3 pt-[5px] pb-1 text-[14px] leading-[19px] font-medium whitespace-nowrap text-white backdrop-blur-[2px]"
       >
         <dl>
           {FORECAST_LABELS.map(([key, label]) => (

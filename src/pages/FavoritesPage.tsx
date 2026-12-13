@@ -1,3 +1,5 @@
+import { Mentor } from './Requests'
+import { useWorkspace } from '@/api/mock/workspace'
 import { SlidersHorizontal } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
@@ -26,6 +28,10 @@ const noop = () => {}
 
 /** Экран «Избранное» (фрейм 1920 × 1445): сохранённые кураторы с сортировкой, фильтром по статусу и поиском */
 export function FavoritesPage() {
+  const s = useWorkspace()
+  return s.role === 'mentor' ? <Mentor saved /> : <Favorites />
+}
+function Favorites() {
   const [sort, setSort] = useState<FavoritesSort>('forecast')
   const [status, setStatus] = useState<ApplicationStatus | null>(null)
   const [search, setSearch] = useState('')

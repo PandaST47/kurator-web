@@ -14,7 +14,7 @@ interface RangeFieldProps {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Диаметр ползунка, px — тот же, что в .range-thumb в index.css */
-const THUMB = 12
+const THUMB = 24
 
 /**
  * «Слайдер» из макета: дорожка с двумя ползунками и поля «от — до» под ней. Выбранный отрезок — акцентный зелёный,

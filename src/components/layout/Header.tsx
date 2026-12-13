@@ -1,96 +1,128 @@
-import { useState } from 'react'
-import { Link, NavLink } from 'react-router'
-import { MENU_ITEMS, NAV_ITEMS } from '@/app/navigation'
-import { BurgerIcon, CoinIcon } from '@/components/ui/icons'
-import { useStudentProfile } from '@/features/student/queries'
-import { cn } from '@/lib/cn'
+import { useRef, useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { Bell, ChevronDown, GraduationCap, UserRound, Check } from 'lucide-react'
+import { navigation, homes } from '@/app/navigation'
+import { BurgerIcon } from '@/components/ui/icons'
+import { useDismiss } from '@/lib/useDismiss'
+import { curators, student } from '@/api/mock/data'
+import { account, actor, roles, save, useWorkspace, type Role } from '@/api/mock/workspace'
 
-/*
-  Шапка макета: 58 px, мятный фон (с ноября 2026 — #DCE5DE). На 1920 px меню начинается с x = 657, поэтому отступ меню
-  задан от ширины окна и упирается в 499 px — так раскладка совпадает с макетом и не ломается уже.
-*/
 export function Header() {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const { data: student } = useStudentProfile()
-
+  const s = useWorkspace()
+  const [panel, setPanel] = useState('')
+  const root = useRef<HTMLElement>(null)
+  const nav = useNavigate()
+  const client = useQueryClient()
+  const close = () => setPanel('')
+  useDismiss(root, !!panel, close)
+  const who = actor(s)
+  const items = navigation[s.role]
+  const choose = (role: Role) => {
+    save({ role })
+    client.clear()
+    close()
+    void nav(homes[role])
+  }
+  const photo = s.role === 'student' && !account ? student.photo : curators.find((c) => c.id === who)?.photo
   return (
-    <header className="relative z-20 bg-header text-ink-nav">
-      <div className="mx-auto flex h-[58px] max-w-[1920px] items-center px-4 sm:px-8">
-        <button
-          type="button"
-          className="-m-2.5 grid place-items-center rounded-lg p-2.5"
-          aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
-          aria-expanded={menuOpen}
-          aria-controls="main-menu"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <BurgerIcon />
-        </button>
-
-        <Link
-          to="/"
-          className="ml-[43px] rounded text-[24px] leading-8 font-extrabold"
-          aria-label="Куратор — на главную"
-        >
-          Лого
-        </Link>
-
-        <nav aria-label="Разделы" className="ml-[clamp(2.5rem,26vw,499px)] hidden xl:block">
-          <ul className="flex gap-[clamp(2rem,5.26vw,101px)] text-[20px] leading-7">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  className={({ isActive }) =>
-                    cn(
-                      'rounded underline-offset-[6px] transition-colors hover:text-accent hover:underline',
-                      isActive && 'text-accent underline',
-                    )
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="ml-auto flex items-center">
-          <p className="flex items-center gap-2 text-[24px] leading-8">
-            <span className="sr-only">Баллы:</span>
-            {student?.coins ?? '—'}
-            <CoinIcon />
-          </p>
-          <button type="button" className="ml-6 size-11 overflow-hidden rounded-full" aria-label="Профиль">
-            {student && <img src={student.photo} alt="" className="size-full object-cover" width={44} height={44} />}
+    <header ref={root} className="relative z-20 bg-header text-ink-nav">
+      <div className="mx-auto flex h-[68px] max-w-[1920px] items-center justify-between gap-2 px-4 sm:px-[4vw]">
+        <div className="flex items-center gap-3 sm:gap-6">
+          <button
+            type="button"
+            aria-expanded={panel === 'nav'}
+            aria-label={panel === 'nav' ? 'Закрыть меню' : 'Открыть меню'}
+            className="grid size-10 place-items-center rounded-full hover:bg-page"
+            onClick={() => setPanel(panel === 'nav' ? '' : 'nav')}
+          >
+            <BurgerIcon />
           </button>
+          <Link
+            onClick={close}
+            aria-label="Куратор — на главную"
+            className="flex items-center gap-2 text-[22px] font-extrabold tracking-tight text-accent sm:text-[26px]"
+            to={homes[s.role]}
+          >
+            <GraduationCap className="hidden sm:block" size={31} />
+            Куратор
+          </Link>
+        </div>
+        <nav aria-label="Разделы" className="hidden items-center gap-[2.3vw] text-[17px] font-semibold lg:flex">
+          {items.map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={close}
+              className={({ isActive }) =>
+                isActive ? 'font-extrabold text-accent underline underline-offset-8' : 'hover:text-accent'
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1 sm:gap-3">
+          {s.role !== 'admin' && (
+            <Link
+              onClick={close}
+              aria-label="Уведомления"
+              className="grid size-10 place-items-center rounded-full hover:bg-page"
+              to="/notifications"
+            >
+              <Bell size={21} />
+            </Link>
+          )}
+          <button
+            aria-label="Сменить роль"
+            aria-expanded={panel === 'roles'}
+            className="flex min-h-10 items-center gap-1 rounded-full px-1 text-sm font-bold hover:bg-page sm:px-3"
+            onClick={() => setPanel(panel === 'roles' ? '' : 'roles')}
+          >
+            <span className="max-[365px]:hidden">{roles[s.role]}</span>
+            <ChevronDown size={16} />
+          </button>
+          <Link
+            aria-label="Профиль"
+            onClick={close}
+            to="/profile"
+            className="grid size-10 place-items-center overflow-hidden rounded-full bg-page"
+          >
+            {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <UserRound size={19} />}
+          </Link>
         </div>
       </div>
-
-      <nav
-        id="main-menu"
-        aria-label="Меню"
-        hidden={!menuOpen}
-        className="absolute inset-x-0 top-full border-t border-forest/10 bg-header shadow-[0_12px_24px_-12px_rgb(26_46_36/0.25)]"
-      >
-        <ul className="mx-auto flex max-w-[1920px] flex-col px-4 py-3 sm:px-8">
-          <li>
-            <NavLink to="/" end onClick={() => setMenuOpen(false)} className={menuLinkClass}>
-              Подбор куратора
-            </NavLink>
-          </li>
-          {[...NAV_ITEMS, ...MENU_ITEMS].map((item) => (
-            <li key={item.to}>
-              <NavLink to={item.to} onClick={() => setMenuOpen(false)} className={menuLinkClass}>
-                {item.label}
+      {panel === 'nav' && (
+        <nav aria-label="Меню" className="flyout left-4 sm:left-[4vw]">
+          {(s.role === 'student' ? [['/', 'Подбор куратора'], ...items] : items)
+            .concat([
+              ['/profile', 'Мой профиль'],
+              ...(s.role === 'admin'
+                ? []
+                : [
+                    ['/support', 'Помощь администратора'],
+                    ['/notifications', 'Уведомления'],
+                  ]),
+              ['/login', account ? 'Сменить аккаунт' : 'Вход и регистрация'],
+            ])
+            .map(([to, label]) => (
+              <NavLink key={to} className="choice" onClick={close} to={to}>
+                {label}
               </NavLink>
-            </li>
+            ))}
+        </nav>
+      )}
+      {panel === 'roles' && (
+        <div className="flyout right-4 sm:right-[4vw]">
+          <p className="px-3 py-2 text-sm text-ink-soft">Роль в демоверсии</p>
+          {(Object.keys(roles) as Role[]).map((role) => (
+            <button type="button" key={role} className="choice" onClick={() => choose(role)}>
+              {roles[role]}
+              {s.role === role && <Check size={18} />}
+            </button>
           ))}
-        </ul>
-      </nav>
+        </div>
+      )}
     </header>
   )
 }
-
-const menuLinkClass = ({ isActive }: { isActive: boolean }) =>
-  cn('flex min-h-11 items-center rounded-lg px-3 text-[18px] hover:bg-page', isActive && 'font-bold text-accent')

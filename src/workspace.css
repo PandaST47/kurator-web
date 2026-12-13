@@ -1,0 +1,96 @@
+@layer components {
+  .workspace {
+    @apply mx-auto w-full max-w-[1440px] px-4 pt-8 pb-16 text-forest sm:px-8 lg:px-[5vw] lg:pt-14;
+    overflow-wrap: anywhere;
+  }
+  .workspace h1 {
+    @apply text-[28px] leading-tight font-bold tracking-tight sm:text-[36px];
+  }
+  .workspace h2 {
+    @apply text-xl leading-snug font-bold;
+  }
+  .workspace h3 {
+    @apply text-lg font-bold;
+  }
+  .workspace :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea),
+  .control {
+    @apply block w-full min-w-0 rounded-2xl border border-line bg-page px-4 py-2.5 text-base font-medium text-ink focus:border-accent;
+  }
+  .workspace label {
+    @apply grid min-w-0 gap-1.5 text-sm font-bold text-ink-soft;
+  }
+  .workspace :is(a, button, input, select, textarea),
+  .flyout a,
+  .flyout button {
+    @apply transition-colors;
+  }
+  .panel {
+    @apply min-w-0 rounded-card bg-card p-5 sm:p-7;
+  }
+  .heading {
+    @apply mb-7 flex flex-wrap items-center justify-between gap-4 sm:mb-9;
+  }
+  .row {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .stack {
+    @apply flex min-w-0 flex-col gap-5;
+  }
+  .primary,
+  .secondary,
+  .muted-action,
+  .icon-action {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-base leading-tight font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .primary {
+    @apply bg-accent text-white active:bg-accent-active enabled:hover:bg-accent-hover;
+  }
+  .secondary {
+    @apply border border-accent text-accent hover:bg-mint;
+  }
+  .muted-action {
+    @apply px-3 text-accent hover:bg-header;
+  }
+  .icon-action {
+    @apply size-11 p-0 text-forest hover:bg-header;
+  }
+  .pill {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-header px-3.5 py-1.5 text-sm font-bold text-accent;
+  }
+  .subtle {
+    @apply text-[15px] leading-relaxed text-ink-soft;
+  }
+  .flyout {
+    @apply absolute top-full z-40 mt-2 max-h-[calc(100dvh-90px)] w-[min(295px,calc(100vw-32px))] overflow-auto rounded-card border border-line bg-page p-3 shadow-xl;
+  }
+  .choice {
+    @apply flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left font-semibold hover:bg-header;
+  }
+  .choice[aria-current='page'] {
+    @apply bg-card text-accent;
+  }
+  .line-link {
+    @apply font-bold text-accent underline-offset-4 hover:underline;
+  }
+  .avatar {
+    @apply grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-header text-xl font-bold text-accent;
+  }
+  .rule {
+    @apply divide-y divide-line;
+  }
+  .rule > * {
+    @apply py-5 first:pt-0 last:pb-0;
+  }
+  input {
+    accent-color: var(--color-accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

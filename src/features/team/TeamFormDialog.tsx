@@ -80,7 +80,7 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="dialog-pop mx-auto mt-[clamp(1rem,15.6vh,161px)] w-[min(1140px,calc(100vw-2rem))] max-w-none overflow-visible rounded-[24px] bg-page p-0 text-ink shadow-[0_24px_48px_-24px_rgb(26_46_36/0.35)] backdrop:bg-overlay"
+      className="dialog-pop mx-auto mt-[clamp(1rem,6vh,86px)] max-h-[86dvh] w-[min(1140px,calc(100vw-2rem))] max-w-none overflow-auto rounded-[24px] bg-page p-0 text-ink shadow-[0_24px_48px_-24px_rgb(26_46_36/0.35)] backdrop:bg-overlay max-lg:mt-4"
       onCancel={(event) => {
         event.preventDefault()
         close()
@@ -92,8 +92,8 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
           {team ? 'Редактировать команду' : 'Создать команду'}
         </h2>
 
-        <div className="mt-[61px] grid gap-x-[100px] gap-y-10 md:grid-cols-[500px_1fr]">
-          <div className="flex flex-col gap-[50px]">
+        <div className="mt-8 grid gap-x-[7%] gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="flex flex-col gap-7 sm:gap-10">
             <Field label="Название команды" required error={errors.name?.message}>
               {(id, describedBy) => (
                 <input
@@ -152,7 +152,7 @@ export function TeamFormDialog({ open, onClose, team = null, solo = team?.solo ?
           </p>
         )}
 
-        <div className="mt-[60px] flex flex-wrap items-center justify-end gap-4">
+        <div className="mt-8 flex flex-wrap items-center justify-end gap-4">
           {team && (
             <button
               type="button"
@@ -294,11 +294,11 @@ function MembersPicker({ me, members, onChange, limit }: MembersPickerProps) {
 
       {adding && (
         <StudentSearch
-          className="absolute top-[46px] right-0"
+          className="absolute top-[46px] right-0 max-sm:!w-full max-sm:!px-3"
           excludeIds={[...(me ? [me.id] : []), ...members.map((member) => member.id)]}
           onPick={(student) => {
             onChange([...members, student])
-            if (total + 1 >= limit) setAdding(false)
+            setAdding(false)
           }}
           onClose={() => setAdding(false)}
         />

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { ArrowDownUp, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
 import type { CuratorFilters, SortOrder } from '@/api/types'
@@ -32,7 +33,7 @@ export function StudentHomePage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
   return (
-    <main className="mx-auto flex max-w-[1920px] flex-col gap-10 px-4 pt-8 pb-[62px] sm:px-8 lg:flex-row lg:gap-[clamp(2rem,4.4vw,84px)] lg:px-[clamp(2rem,5.42vw,104px)] lg:pt-[140px]">
+    <main className="mx-auto flex max-w-[1920px] flex-col gap-10 px-4 pt-8 pb-[62px] sm:px-8 lg:flex-row lg:gap-[clamp(2rem,4.4vw,84px)] lg:px-[clamp(2rem,5.42vw,104px)] lg:pt-12 2xl:pt-16">
       <aside className="lg:w-[292px] lg:shrink-0">
         <button
           type="button"
@@ -60,14 +61,17 @@ export function StudentHomePage() {
           Привет, {student?.firstName ?? '…'}!
         </h1>
         <p className="relative top-px mt-[13px] text-[16px] leading-6 text-black">
-          Заполнено {student ? formatShare(student.profileCompleteness) : '…'} — добавь цели, чтобы прогноз стал точнее
+          Заполнено {student ? formatShare(student.profileCompleteness) : '…'} ·{' '}
+          <Link className="font-bold text-accent hover:underline" to="/profile">
+            Моя анкета
+          </Link>
         </p>
 
         <div className="mt-8">
           <SearchField value={search} onChange={setSearch} label="Поиск куратора" />
         </div>
 
-        <div className="mt-[45px] flex h-6 items-center justify-between gap-4 pr-5 pl-5 text-[16px] leading-6 font-light">
+        <div className="mt-7 flex min-h-6 flex-wrap items-center justify-between gap-4 text-[16px] leading-6 font-light sm:px-5">
           {/* В ноябрьском макете иконка сортировки стоит перед словом */}
           <button
             type="button"

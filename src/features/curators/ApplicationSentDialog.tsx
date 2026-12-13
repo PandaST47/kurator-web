@@ -58,7 +58,7 @@ export function ApplicationSentDialog({
         <h2 id={titleId} className="text-[20px] leading-7 font-semibold">
           Заявка отправлена <span aria-hidden="true">🎉</span>
         </h2>
-        <p id={textId} className="mt-1.5 text-[12px] leading-4">
+        <p id={textId} className="mt-1.5 text-[15px] leading-5">
           <span className="sr-only">{curatorName}. </span>
           Куратор получит уведомление и рассмотрит её в течение 2–3 дней. Отслеживайте статус в разделе{' '}
           <Link to="/applications" className="rounded text-accent hover:underline">

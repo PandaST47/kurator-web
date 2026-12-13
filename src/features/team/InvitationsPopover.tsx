@@ -51,7 +51,7 @@ export function InvitationsPopover({ invitations, disabled = false }: Invitation
         id={panelId}
         hidden={!open}
         aria-label="Приглашения в команду"
-        className="absolute top-full right-0 z-30 mt-[14px] w-[min(539px,calc(100vw-2rem))] rounded-[20px] bg-card px-[45px] pt-[38px] pb-[39px] shadow-[0_8px_24px_-6px_rgb(26_46_36/0.25)]"
+        className="absolute top-full right-0 z-30 mt-[14px] w-[min(539px,calc(100vw-2rem))] rounded-[20px] bg-card px-5 py-6 shadow-[0_8px_24px_-6px_rgb(26_46_36/0.25)] sm:px-[45px] sm:pt-[38px] sm:pb-[39px]"
       >
         <h2 className="text-right text-[22px] leading-7 font-bold text-black">Приглашения в команду ({count})</h2>
 

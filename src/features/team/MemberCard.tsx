@@ -57,7 +57,7 @@ export function MemberCard({ member, team, meId }: MemberCardProps) {
 
       <div className="flex flex-1 flex-col px-5 pt-3.5 pb-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-[20px] leading-[27px] font-bold text-black">
+          <h3 className="text-[20px] leading-[27px] font-bold [overflow-wrap:anywhere] text-black">
             {member.fullName}
             {/* В макете своя карточка ничем не отмечена — пометка только для скринридера */}
             {isMe && <span className="sr-only"> (вы)</span>}
@@ -136,12 +136,19 @@ function MemberAction({ member, isMe, iAmLead, active, onCancelInvite, cancellin
   }
   if (active) {
     return (
-      <Link to="/chat" className={actionClass}>
+      <Link to={`/chat?with=${member.id}`} className={actionClass}>
         Перейти в чат
       </Link>
     )
   }
-  return <RateButton member={member} />
+  return (
+    <>
+      <Link className="line-link my-2" to={'/students/' + member.id}>
+        Подробный отзыв
+      </Link>
+      <RateButton member={member} />
+    </>
+  )
 }
 
 interface MemberMenuProps {

@@ -1,10 +1,24 @@
-/** Разделы из шапки макета (в ноябрьской версии «Моя команда» заменена на «Мои заявки») */
-export const NAV_ITEMS = [
-  { to: '/calendar', label: 'Календарь' },
-  { to: '/chat', label: 'Чат' },
-  { to: '/favorites', label: 'Избранное' },
-  { to: '/applications', label: 'Мои заявки' },
-] as const
-
-/** Разделы, которые ушли из шапки в меню под бургером */
-export const MENU_ITEMS = [{ to: '/team', label: 'Моя команда' }] as const
+import type { Role } from '@/api/mock/workspace'
+export const homes = { student: '/', mentor: '/mentor', admin: '/admin' }
+export const navigation: Record<Role, string[][]> = {
+  student: [
+    ['/calendar', 'Календарь'],
+    ['/chat', 'Чат'],
+    ['/favorites', 'Избранное'],
+    ['/applications', 'Мои заявки'],
+    ['/team', 'Моя команда'],
+  ],
+  mentor: [
+    ['/mentor', 'Заявки'],
+    ['/students', 'Мои студенты'],
+    ['/calendar', 'Календарь'],
+    ['/chat', 'Чат'],
+    ['/favorites', 'Избранное'],
+  ],
+  admin: [
+    ['/admin', 'Согласование'],
+    ['/teams', 'Команды'],
+    ['/support', 'Обращения'],
+    ['/chat', 'Чат'],
+  ],
+}

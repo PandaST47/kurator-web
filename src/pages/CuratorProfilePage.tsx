@@ -1,3 +1,6 @@
+import { useWorkspace, canApply } from '@/api/mock/workspace'
+import { ReviewForm } from '@/features/student/ReviewForm'
+import { details } from '@/features/student/profiles'
 import { ArrowDownUp, ArrowLeft, Star } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -36,7 +39,7 @@ export function CuratorProfilePage() {
   const profile = useCuratorProfile(curatorId)
 
   return (
-    <main className="mx-auto max-w-[1920px] px-4 pt-8 pb-24 sm:px-8 lg:px-[78px] lg:pt-[52px]">
+    <main className="mx-auto max-w-[1920px] px-4 pt-8 pb-24 sm:px-8 lg:px-[5vw] lg:pt-8">
       <button
         type="button"
         className="-ml-3 flex h-11 items-center gap-3 rounded-full px-3 text-[22px] leading-7 text-ink transition-colors hover:bg-card"
@@ -73,6 +76,7 @@ function ProfileView({ profile }: { profile: CuratorProfile }) {
   const tab: TabId = TABS.some((item) => item.id === searchParams.get('tab'))
     ? (searchParams.get('tab') as TabId)
     : 'tags'
+  const s = useWorkspace()
   const toggleFavorite = useToggleFavorite()
   const sendApplication = useSendApplication()
   const cancelApplication = useCancelApplication()
@@ -93,10 +97,16 @@ function ProfileView({ profile }: { profile: CuratorProfile }) {
 
   return (
     <>
-      <div className="grid gap-8 lg:grid-cols-[400px_1fr] lg:gap-[119px]">
-        <div className="aspect-[3/4] w-full max-w-[400px] overflow-hidden bg-tag lg:h-[533px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(300px,32%)_1fr] lg:gap-[6vw]">
+        <div className="aspect-[16/9] w-full max-w-[400px] overflow-hidden rounded-card bg-tag sm:aspect-[3/4]">
           {profile.portrait ? (
-            <img src={profile.portrait} alt="" className="size-full object-cover" width={400} height={533} />
+            <img
+              src={profile.portrait}
+              alt=""
+              className="size-full object-cover max-sm:object-[center_10%]"
+              width={400}
+              height={533}
+            />
           ) : (
             <div
               className="grid size-full place-items-center bg-linear-to-br from-cream to-tag text-[96px] font-extrabold text-accent/25"
@@ -113,23 +123,25 @@ function ProfileView({ profile }: { profile: CuratorProfile }) {
 
         <div className="flex min-w-0 flex-col lg:pt-[18px]">
           <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-            <h1 className="text-[28px] leading-9 font-semibold text-black lg:text-[32px] lg:leading-10">
+            <h1 className="text-[24px] leading-8 font-semibold text-black lg:text-[32px] lg:leading-10">
               {profile.fullName}
             </h1>
-            <button
-              type="button"
-              className={cn(
-                'flex h-10 items-center gap-3 rounded-full px-3 text-[18px] transition-colors hover:bg-card lg:-mr-3',
-                profile.favorite ? 'text-like' : 'text-ink-muted',
-              )}
-              aria-pressed={profile.favorite}
-              onClick={() => toggleFavorite.mutate({ curatorId: profile.id, favorite: !profile.favorite })}
-            >
-              <span className={profile.favorite ? 'text-ink' : undefined}>
-                {profile.favorite ? 'В избранном' : 'В избранное'}
-              </span>
-              <HeartIcon filled={profile.favorite} className="h-[22px] w-[26px]" />
-            </button>
+            {s.role === 'student' && (
+              <button
+                type="button"
+                className={cn(
+                  'flex h-10 items-center gap-3 rounded-full px-3 text-[18px] transition-colors hover:bg-card lg:-mr-3',
+                  profile.favorite ? 'text-like' : 'text-ink-muted',
+                )}
+                aria-pressed={profile.favorite}
+                onClick={() => toggleFavorite.mutate({ curatorId: profile.id, favorite: !profile.favorite })}
+              >
+                <span className={profile.favorite ? 'text-ink' : undefined}>
+                  {profile.favorite ? 'В избранном' : 'В избранное'}
+                </span>
+                <HeartIcon filled={profile.favorite} className="h-[22px] w-[26px]" />
+              </button>
+            )}
           </div>
 
           <p className="mt-2 text-[20px] leading-7">
@@ -152,31 +164,46 @@ function ProfileView({ profile }: { profile: CuratorProfile }) {
             <CompatibilityBadge forecast={profile.forecast} />
           </div>
 
-          <h2 className="mt-[50px] text-[20px] leading-7 font-medium">О себе</h2>
-          <p className="mt-[22px] max-w-[900px] text-[19px] leading-[30px] text-ink">{profile.about}</p>
+          <h2 className="order-1 mt-7 text-[20px] leading-7 font-medium lg:order-none">О себе</h2>
+          <p className="order-2 mt-4 max-w-[900px] text-[19px] leading-[30px] text-ink lg:order-none">
+            {profile.about}
+          </p>
 
-          <div className="mt-10 flex flex-wrap items-center gap-6 lg:mt-auto lg:pb-0">
-            {profile.applicationStatus ? (
-              <p className="flex h-[43px] items-center rounded-full bg-card px-7 text-[18px] font-semibold text-accent">
-                {STATUS_LABELS[profile.applicationStatus]}
-              </p>
-            ) : (
-              <button
-                type="button"
-                className="h-[43px] rounded-full bg-accent px-8 text-[18px] font-bold text-white transition-colors hover:bg-accent-hover active:bg-accent-active disabled:cursor-progress disabled:opacity-80"
-                disabled={sendApplication.isPending}
-                aria-busy={sendApplication.isPending}
-                onClick={() => sendApplication.mutate(profile.id, { onSuccess: () => setDialogOpen(true) })}
-              >
-                {sendApplication.isPending ? 'Отправляем…' : 'Подать заявку'}
-              </button>
+          <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-8 lg:gap-6">
+            {s.role === 'admin' && (
+              <a className="line-link" href={'mailto:' + details(profile.id).email}>
+                {details(profile.id).email}
+              </a>
             )}
-            <Link
-              to="/chat"
-              className="flex h-[43px] items-center rounded-full border-[1.5px] border-accent px-8 text-[18px] font-bold text-accent transition-colors hover:bg-mint active:bg-header"
-            >
-              Перейти в чат
-            </Link>
+            {s.role === 'student' &&
+              (profile.applicationStatus ? (
+                <p className="flex h-[43px] items-center rounded-full bg-card px-7 text-[18px] font-semibold text-accent">
+                  {STATUS_LABELS[profile.applicationStatus]}
+                </p>
+              ) : canApply() ? (
+                <button
+                  type="button"
+                  className="h-[43px] rounded-full bg-accent px-4 text-[16px] font-bold text-white transition-colors hover:bg-accent-hover active:bg-accent-active disabled:cursor-progress disabled:opacity-80 sm:px-8 sm:text-[18px]"
+                  disabled={sendApplication.isPending}
+                  aria-busy={sendApplication.isPending}
+                  onClick={() => sendApplication.mutate(profile.id, { onSuccess: () => setDialogOpen(true) })}
+                >
+                  {sendApplication.isPending ? 'Отправляем…' : 'Подать заявку'}
+                </button>
+              ) : (
+                <Link className="line-link" to="/team">
+                  Заявку подаёт тимлид
+                </Link>
+              ))}
+            {s.role !== 'mentor' && (
+              <Link
+                to={`/chat?with=${profile.id}`}
+                className="flex h-[43px] items-center rounded-full border-[1.5px] border-accent px-4 text-[16px] font-bold text-accent transition-colors hover:bg-mint active:bg-header sm:px-8 sm:text-[18px]"
+              >
+                Перейти в чат
+              </Link>
+            )}
+            {s.role === 'student' && profile.applicationStatus === 'accepted' && <ReviewForm id={profile.id} />}
           </div>
         </div>
       </div>
@@ -288,6 +315,11 @@ function ProjectsTab({ profile }: { profile: CuratorProfile }) {
   }
   return (
     <div className="max-w-[960px] overflow-x-auto">
+      <p className="mb-4">
+        Всего {profile.projects.length} · Успешно {profile.projects.filter((p) => p.score >= 60).length} · Зачёт{' '}
+        {profile.projects.filter((p) => p.score >= 40 && p.score < 60).length} · Без зачёта{' '}
+        {profile.projects.filter((p) => p.score < 40).length}
+      </p>
       <table className="w-full min-w-[560px] border-collapse border border-line text-[19px] leading-7">
         <caption className="sr-only">Проекты, которые вёл куратор, и итоговые баллы БРС</caption>
         <thead className="bg-table-head">
@@ -379,8 +411,11 @@ function ReviewsTab({ profile }: { profile: CuratorProfile }) {
 
 function ProfileSkeleton() {
   return (
-    <div className="grid gap-8 motion-safe:animate-pulse lg:grid-cols-[400px_1fr] lg:gap-[119px]" aria-busy="true">
-      <div className="aspect-[3/4] max-w-[400px] bg-skeleton lg:h-[533px]" />
+    <div
+      className="grid gap-8 motion-safe:animate-pulse lg:grid-cols-[minmax(300px,32%)_1fr] lg:gap-[6vw]"
+      aria-busy="true"
+    >
+      <div className="aspect-[3/4] max-w-[400px] rounded-card bg-skeleton" />
       <div className="flex flex-col gap-4 pt-[18px]">
         <div className="h-10 w-2/3 rounded-full bg-skeleton" />
         <div className="h-6 w-1/3 rounded-full bg-skeleton" />

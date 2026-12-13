@@ -1,3 +1,6 @@
+import { Link } from 'react-router'
+import { chooseMemberRole } from '@/api/mock/server'
+import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Team } from '@/api/types'
@@ -29,23 +32,50 @@ export function TeamPage() {
   const { data: me } = useStudentProfile()
   const [dialog, setDialog] = useState<DialogMode>(null)
   const team = data?.team ?? null
+  const client = useQueryClient()
 
   return (
     <main
       className={
         team
-          ? 'mx-auto grid max-w-[1920px] grid-cols-1 gap-10 px-4 pt-8 pb-20 sm:px-8 lg:grid-cols-[510px_1fr] lg:gap-[99px] lg:px-[80px] lg:pt-[102px] lg:pr-[101px]'
-          : 'mx-auto grid max-w-[1920px] grid-cols-1 gap-10 px-4 pt-8 pb-20 sm:px-8 lg:grid-cols-[509px_1fr] lg:gap-[84px] lg:px-[80px] lg:pt-[103px] lg:pr-[101px]'
+          ? 'mx-auto grid max-w-[1920px] grid-cols-1 gap-10 px-4 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(330px,30%)_1fr] lg:gap-10 lg:px-[5vw] lg:pt-16 lg:pr-[5vw]'
+          : 'mx-auto grid max-w-[1920px] grid-cols-1 gap-10 px-4 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(330px,30%)_1fr] lg:gap-10 lg:px-[5vw] lg:pt-16 lg:pr-[5vw]'
       }
     >
       {team && me ? (
         <>
-          <TeamInfoCard team={team} meId={me.id} onEdit={() => setDialog('edit')} />
+          <div className="stack">
+            <TeamInfoCard team={team} meId={me.id} onEdit={() => setDialog('edit')} />
+            {team.status === 'active' && (
+              <label className="block font-bold">
+                Моя роль в проекте
+                <select
+                  className="control mt-2"
+                  value={team.members.find((m) => m.id === me.id)?.role}
+                  onChange={(e) => {
+                    chooseMemberRole(e.target.value)
+                    void client.invalidateQueries({ queryKey: ['team'] })
+                  }}
+                >
+                  {[
+                    'Аналитик данных',
+                    'Бэкенд-разработчик',
+                    'Фронтенд-разработчик',
+                    'UX/UI-дизайнер',
+                    'ML-инженер',
+                    'Тестировщик',
+                  ].map((role) => (
+                    <option key={role}>{role}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
           <Members team={team} meId={me.id} />
         </>
       ) : (
         <>
-          <aside className="h-fit rounded-[20px] bg-card px-[42px] pt-[40px] pb-[46px]">
+          <aside className="h-fit rounded-[20px] bg-card px-[42px] pt-[40px] pb-[46px] max-lg:order-last">
             <h2 className="flex items-center gap-3 text-[20px] leading-7">
               <span className="text-[30px] leading-none" aria-hidden="true">
                 💡
@@ -59,11 +89,14 @@ export function TeamPage() {
                 </li>
               ))}
             </ol>
+            <Link className="line-link mt-6 inline-block" to="/support">
+              Попросить помощи у администратора
+            </Link>
           </aside>
 
           <section aria-labelledby="team-title" className="min-w-0">
-            <div className="flex items-center justify-between gap-4 lg:pt-1">
-              <h1 id="team-title" className="text-[32px] leading-10 text-ink">
+            <div className="flex items-center justify-between gap-2 lg:pt-1">
+              <h1 id="team-title" className="text-[21px] leading-8 text-ink sm:text-[32px] sm:leading-10">
                 Моя команда
               </h1>
               {data && <InvitationsPopover invitations={data.invitations} />}
